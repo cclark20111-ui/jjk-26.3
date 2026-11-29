@@ -1,0 +1,114 @@
+package com.jjkmod;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** Server-sent effects registered by each ability. New abilities provide their own activation effect here. */
+public final class TechniqueVfx {
+	private static final int DOMAIN_RING_POINTS = 28;
+	private static final int SWEEP_POINTS = 28;
+
+	private TechniqueVfx() { }
+
+	public static void simpleDomainActivation(ServerPlayer player) {
+		simpleDomainRing(player.level(), player.position());
+	}
+
+	public static void simpleDomainRing(ServerLevel level, Vec3 center) {
+		for (int i = 0; i < DOMAIN_RING_POINTS; i++) {
+			double angle = Math.PI * 2.0 * i / DOMAIN_RING_POINTS;
+			double x = center.x + Math.cos(angle) * 3.0;
+			double z = center.z + Math.sin(angle) * 3.0;
+			level.sendParticles(ParticleTypes.SOUL, x, center.y + 0.06, z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void reverseTechnique(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		for (int i = 0; i < 20; i++) {
+			double angle = Math.PI * 2.0 * i / 20.0;
+			double x = center.x + Math.cos(angle) * 0.75;
+			double z = center.z + Math.sin(angle) * 0.75;
+			double y = center.y + 0.45 + (i % 5) * 0.2;
+			level.sendParticles(ParticleTypes.ENCHANTED_HIT, x, y, z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, center.x, center.y + 1.0, center.z,
+				8, 0.35, 0.45, 0.35, 0.02);
+	}
+
+	public static void reverseTechniqueHeal(ServerPlayer target) {
+		ServerLevel level = target.level();
+		level.sendParticles(ParticleTypes.HEART, target.getX(), target.getY() + 1.0, target.getZ(),
+				5, 0.35, 0.45, 0.35, 0.02);
+		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 0.8, target.getZ(),
+				10, 0.4, 0.5, 0.4, 0.03);
+	}
+
+	public static void massTreatment(ServerPlayer caster) {
+		var area = caster.getBoundingBox().inflate(6.0);
+		for (LivingEntity target : caster.level().getEntitiesOfClass(LivingEntity.class, area,
+				candidate -> candidate.distanceToSqr(caster) <= 36.0)) {
+			caster.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1.0,
+					target.getZ(), 5, 0.25, 0.35, 0.25, 0.02);
+		}
+	}
+
+	public static void trickShot(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 start = player.getEyePosition().add(player.getLookAngle().scale(0.7));
+		Vec3 direction = player.getLookAngle().normalize();
+		for (int i = 0; i < 7; i++) {
+			Vec3 point = start.add(direction.scale(i * 0.55));
+			level.sendParticles(ParticleTypes.SWEEP_ATTACK, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+			if ((i & 1) == 0) level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z, 2, 0.05, 0.05, 0.05, 0.02);
+		}
+	}
+
+	public static void interception(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		for (int i = 0; i < 20; i++) {
+			double angle = Math.PI * 2.0 * i / 20.0;
+			double x = center.x + Math.cos(angle) * 0.9;
+			double z = center.z + Math.sin(angle) * 0.9;
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, center.y + 1.0, z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void projectileDeflected(ServerLevel level, Vec3 position) {
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, position.x, position.y, position.z,
+				8, 0.12, 0.12, 0.12, 0.04);
+	}
+
+	public static void miracleGained(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0,
+				player.getZ(), 20, 0.35, 0.55, 0.35, 0.08);
+	}
+
+	public static void miracleRescue(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0,
+				player.getZ(), 32, 0.45, 0.7, 0.45, 0.1);
+		player.level().sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.0,
+				player.getZ(), 8, 0.35, 0.5, 0.35, 0.03);
+	}
+
+	public static void swordSweep(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		for (int i = 0; i < SWEEP_POINTS; i++) {
+			double angle = Math.PI * 2.0 * i / SWEEP_POINTS;
+			double radius = 2.7;
+			double x = center.x + Math.cos(angle) * radius;
+			double z = center.z + Math.sin(angle) * radius;
+			double y = center.y + 0.85 + Math.sin(angle * 3.0) * 0.16;
+			level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0, 0, 0, 0);
+			if ((i & 1) == 0) {
+				level.sendParticles(ParticleTypes.CRIT, x, y + 0.12, z, 1, 0.04, 0.04, 0.04, 0.02);
+			}
+		}
+	}
+}
