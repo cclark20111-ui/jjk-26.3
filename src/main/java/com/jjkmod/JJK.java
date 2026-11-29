@@ -27,13 +27,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,6 +80,8 @@ public class JJK implements ModInitializer {
 			id("miracles"), builder -> builder.persistent(Codec.INT).initializer(() -> 0).copyOnDeath());
 	public static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Long> MIRACLE_READY_AT_MS = AttachmentRegistry.create(
 			id("miracle_ready_at_ms"), builder -> builder.persistent(Codec.LONG).initializer(() -> 0L).copyOnDeath());
+	public static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Long> TECHNIQUE_DISABLED_UNTIL_MS = AttachmentRegistry.create(
+			id("technique_disabled_until_ms"), builder -> builder.persistent(Codec.LONG).initializer(() -> 0L).copyOnDeath());
 
 	private static final Map<UUID, Map<String, Long>> COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, SimpleDomain> SIMPLE_DOMAINS = new HashMap<>();
@@ -86,6 +91,8 @@ public class JJK implements ModInitializer {
 	private static final Map<UUID, Long> MIRACLE_INVULNERABILITY = new HashMap<>();
 	private static final Map<UUID, Long> INTERCEPTIONS = new HashMap<>();
 	private static final Map<UUID, ThrownSwordState> THROWN_SWORDS = new HashMap<>();
+	private static final Map<UUID, String> HANA_PENDING_ABILITIES = new HashMap<>();
+	private static final Map<UUID, JacobsLadderLift> JACOBS_LADDER_LIFTS = new HashMap<>();
 	private static final ThreadLocal<Boolean> APPLYING_DOMAIN_COUNTER = ThreadLocal.withInitial(() -> false);
 	private static final ThreadLocal<Boolean> APPLYING_SNEAK_BONUS = ThreadLocal.withInitial(() -> false);
 	private static final Identifier HARUTA_SWORD_MODEL = id("haruta_sword");
@@ -114,6 +121,8 @@ public class JJK implements ModInitializer {
 			MIRACLE_PENDING.remove(playerId);
 			MIRACLE_INVULNERABILITY.remove(playerId);
 			INTERCEPTIONS.remove(playerId);
+			HANA_PENDING_ABILITIES.remove(playerId);
+			JACOBS_LADDER_LIFTS.remove(playerId);
 			returnThrownSword(handler.player);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(JJK::tickServer);
@@ -123,9 +132,12 @@ public class JJK implements ModInitializer {
 				ServerPlayer player = server.getPlayerList().getPlayer(playerId);
 				if (player != null) returnThrownSword(player);
 			}
+			HANA_PENDING_ABILITIES.clear();
+			JACOBS_LADDER_LIFTS.clear();
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(JJK::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applyHanaHitAbility);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applySneakAttack);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
@@ -142,6 +154,7 @@ public class JJK implements ModInitializer {
 									ACTIVE_MODES.remove(player.getUUID());
 									MIRACLE_PENDING.remove(player.getUUID());
 									INTERCEPTIONS.remove(player.getUUID());
+									HANA_PENDING_ABILITIES.remove(player.getUUID());
 									syncPlayerState(player);
 									openPicker(player);
 									return 1;
@@ -172,6 +185,7 @@ public class JJK implements ModInitializer {
 			player.setAttached(CURSED_ENERGY, Math.min(energy, maximum));
 		}
 		player.setAttached(MIRACLES, Math.max(0, Math.min(6, player.getAttachedOrCreate(MIRACLES))));
+		if (isTechniqueDisabled(player)) player.setAttached(CURSED_ENERGY, 0);
 	}
 
 	private static void tickServer(MinecraftServer server) {
@@ -196,16 +210,24 @@ public class JJK implements ModInitializer {
 			return player == null || !player.isAlive() || entry.getValue() <= tick
 					|| !isHaruta(player) || !HarutaShigemoTechnique.holdingSword(player);
 		});
+		HANA_PENDING_ABILITIES.entrySet().removeIf(entry -> {
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			return player == null || !player.isAlive() || !HanaKurusuTechnique.isHana(player);
+		});
 
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			var technique = currentTechnique(player);
-			updateHarutaSwordAppearance(player, technique.filter(value -> value.id().equals(TechniqueRegistry.HARUTA_SHIGEMO.id())).isPresent());
+			boolean techniqueDisabled = isTechniqueDisabled(player);
+			updateHarutaSwordAppearance(player, !techniqueDisabled
+					&& technique.filter(value -> value.id().equals(TechniqueRegistry.HARUTA_SHIGEMO.id())).isPresent());
 			if (technique.isEmpty()) continue;
 
-			technique.orElseThrow().passive().accept(player);
-			maintainDomain(player, tick);
-			if (MASS_TREATMENTS.containsKey(player.getUUID())) ShokoIeiriTechnique.tickMassTreatment(player);
-			if (tick > 0 && tick % 20 == 0) regenerateCursedEnergy(player, technique.orElseThrow());
+			if (!techniqueDisabled) {
+				technique.orElseThrow().passive().accept(player);
+				if (tick > 0 && tick % 20 == 0) regenerateCursedEnergy(player, technique.orElseThrow());
+				maintainDomain(player, tick);
+				if (MASS_TREATMENTS.containsKey(player.getUUID())) ShokoIeiriTechnique.tickMassTreatment(player);
+			}
 		}
 
 		Iterator<Map.Entry<UUID, SimpleDomain>> iterator = SIMPLE_DOMAINS.entrySet().iterator();
@@ -218,9 +240,11 @@ public class JJK implements ModInitializer {
 			}
 		}
 		tickThrownSwords(server, tick);
+		tickJacobsLadderLifts(tick);
 	}
 
 	private static void regenerateCursedEnergy(ServerPlayer player, Technique technique) {
+		if (isTechniqueDisabled(player)) return;
 		int current = player.getAttachedOrCreate(CURSED_ENERGY);
 		if (current < technique.maxCursedEnergy()) setCursedEnergy(player, current + 1, technique.maxCursedEnergy());
 	}
@@ -316,6 +340,7 @@ public class JJK implements ModInitializer {
 	static void startTrickShot(ServerPlayer player) {
 		ItemStack hand = player.getMainHandItem();
 		if (!isSword(hand) || THROWN_SWORDS.containsKey(player.getUUID())) return;
+		double meleeDamage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		ItemStack sword = hand.copy();
 		hand.shrink(1);
 		ServerLevel level = player.level();
@@ -328,7 +353,7 @@ public class JJK implements ModInitializer {
 		level.addFreshEntity(thrown);
 		long returnAt = (long) level.getServer().getTickCount() + 100L;
 		THROWN_SWORDS.put(player.getUUID(), new ThrownSwordState(level, thrown, sword, origin, direction,
-				player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.75, returnAt));
+				meleeDamage * 0.75 + 2.0, returnAt));
 		player.sendSystemMessage(Component.literal("Trick Shot! Your sword returns in 5 seconds."), true);
 	}
 
@@ -346,12 +371,13 @@ public class JJK implements ModInitializer {
 			return false;
 		}
 		player.setAttached(TECHNIQUE, techniqueId.toString());
-		player.setAttached(CURSED_ENERGY, technique.orElseThrow().maxCursedEnergy());
+		player.setAttached(CURSED_ENERGY, isTechniqueDisabled(player) ? 0 : technique.orElseThrow().maxCursedEnergy());
 		SIMPLE_DOMAINS.remove(player.getUUID());
 		MASS_TREATMENTS.remove(player.getUUID());
 		ACTIVE_MODES.remove(player.getUUID());
 		MIRACLE_PENDING.remove(player.getUUID());
 		INTERCEPTIONS.remove(player.getUUID());
+		HANA_PENDING_ABILITIES.remove(player.getUUID());
 		syncPlayerState(player);
 		player.sendSystemMessage(Component.literal("Technique chosen: " + technique.orElseThrow().name().getString()));
 		return true;
@@ -361,6 +387,12 @@ public class JJK implements ModInitializer {
 		var technique = currentTechnique(player);
 		if (technique.isEmpty()) {
 			player.sendSystemMessage(Component.literal("Choose a technique first with /jjk gui."), true);
+			return false;
+		}
+		if (isTechniqueDisabled(player)) {
+			long remainingSeconds = Math.max(1L,
+					(player.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS) - System.currentTimeMillis() + 999L) / 1000L);
+			player.sendSystemMessage(Component.literal("Your cursed technique is suppressed for " + remainingSeconds + " more seconds."), true);
 			return false;
 		}
 		if (slot < 0 || slot >= 3 || slot >= technique.orElseThrow().abilities().size()) return false;
@@ -405,8 +437,130 @@ public class JJK implements ModInitializer {
 		return true;
 	}
 
+	static boolean isTechniqueDisabled(ServerPlayer player) {
+		return player.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS) > System.currentTimeMillis();
+	}
+
+	static void armHanaAbility(ServerPlayer player, Identifier abilityId) {
+		HANA_PENDING_ABILITIES.put(player.getUUID(), abilityId.toString());
+		if (HanaKurusuTechnique.TECHNIQUE_EXTINGUISHMENT.equals(abilityId)) {
+			player.sendSystemMessage(Component.literal("Technique Extinguishment ready: punch a player with an empty hand."), true);
+		} else {
+			player.sendSystemMessage(Component.literal("Jacob's Ladder ready: hit an entity to call down the beam."), true);
+		}
+	}
+
+	private static void applyHanaHitAbility(LivingEntity target, DamageSource source, float baseDamage,
+			float damageTaken, boolean blocked) {
+		if (blocked || damageTaken <= 0 || !(source.getEntity() instanceof ServerPlayer attacker)
+				|| !HanaKurusuTechnique.isHana(attacker) || isTechniqueDisabled(attacker)) return;
+
+		String abilityId = HANA_PENDING_ABILITIES.get(attacker.getUUID());
+		if (HanaKurusuTechnique.TECHNIQUE_EXTINGUISHMENT.toString().equals(abilityId)) {
+			if (!(target instanceof ServerPlayer victim) || source.getDirectEntity() != attacker
+					|| !attacker.getMainHandItem().isEmpty()) return;
+			HANA_PENDING_ABILITIES.remove(attacker.getUUID());
+			suppressTechnique(victim, 8_000L);
+			attacker.sendSystemMessage(Component.literal("Technique Extinguishment suppressed "
+					+ victim.getName().getString() + " for 8 seconds."), true);
+			TechniqueVfx.techniqueExtinguishmentHit(victim.level(), victim.position());
+		} else if (HanaKurusuTechnique.JACOBS_LADDER.toString().equals(abilityId) && target != attacker) {
+			HANA_PENDING_ABILITIES.remove(attacker.getUUID());
+			castJacobsLadder(attacker, target);
+		}
+	}
+
+	private static void suppressTechnique(ServerPlayer target, long durationMs) {
+		long now = System.currentTimeMillis();
+		long until = Math.max(target.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS), now + durationMs);
+		target.setAttached(TECHNIQUE_DISABLED_UNTIL_MS, until);
+		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
+		setCursedEnergy(target, 0, maximum);
+
+		UUID targetId = target.getUUID();
+		SIMPLE_DOMAINS.remove(targetId);
+		MASS_TREATMENTS.remove(targetId);
+		ACTIVE_MODES.remove(targetId);
+		MIRACLE_PENDING.remove(targetId);
+		MIRACLE_INVULNERABILITY.remove(targetId);
+		INTERCEPTIONS.remove(targetId);
+		HANA_PENDING_ABILITIES.remove(targetId);
+		if (THROWN_SWORDS.containsKey(targetId)) returnThrownSword(target);
+
+		if (currentTechnique(target).filter(technique -> technique.id().equals(TechniqueRegistry.KASUMI_MIWA.id())).isPresent()) {
+			target.removeEffect(MobEffects.HASTE);
+			target.removeEffect(MobEffects.WEAKNESS);
+		} else if (currentTechnique(target).filter(technique -> technique.id().equals(TechniqueRegistry.SHOKO_IEIRI.id())
+				|| technique.id().equals(TechniqueRegistry.HARUTA_SHIGEMO.id())).isPresent()) {
+			target.removeEffect(MobEffects.REGENERATION);
+		}
+		updateHarutaSwordAppearance(target, false);
+		target.sendSystemMessage(Component.literal("Your cursed technique is suppressed for "
+				+ Math.max(1L, (until - now + 999L) / 1000L) + " seconds."), true);
+	}
+
+	private static void castJacobsLadder(ServerPlayer caster, LivingEntity struck) {
+		ServerLevel level = caster.level();
+		Vec3 center = struck.position();
+		TechniqueVfx.jacobsLadderBeam(level, center);
+		AABB beamBounds = new AABB(center.x - 5.0, level.getMinY(), center.z - 5.0,
+				center.x + 5.0, level.getMaxY(), center.z + 5.0);
+		List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, beamBounds,
+				candidate -> candidate != caster && candidate.isAlive()
+						&& squareHorizontalDistance(candidate.position(), center) <= 25.0);
+		int hitCount = 0;
+		for (LivingEntity victim : targets) {
+			if (victim instanceof ServerPlayer player) suppressTechnique(player, 20_000L);
+			victim.hurtServer(level, caster.damageSources().source(ModDamageTypes.JACOBS_LADDER, caster, caster), 8.0f);
+			TechniqueVfx.jacobsLadderHit(level, victim.position());
+			if (victim.isAlive()) {
+				long tick = level.getServer().getTickCount();
+				JACOBS_LADDER_LIFTS.put(victim.getUUID(), new JacobsLadderLift(level, victim,
+						victim.getY() + 1.5, tick + 40L));
+			}
+			hitCount++;
+		}
+		caster.sendSystemMessage(Component.literal("Jacob's Ladder struck " + hitCount + " entities."), true);
+	}
+
+	private static double squareHorizontalDistance(Vec3 first, Vec3 second) {
+		double dx = first.x - second.x;
+		double dz = first.z - second.z;
+		return dx * dx + dz * dz;
+	}
+
+	private static void tickJacobsLadderLifts(long tick) {
+		Iterator<Map.Entry<UUID, JacobsLadderLift>> iterator = JACOBS_LADDER_LIFTS.entrySet().iterator();
+		while (iterator.hasNext()) {
+			JacobsLadderLift lift = iterator.next().getValue();
+			LivingEntity entity = lift.entity();
+			if (!entity.isAlive() || entity.level() != lift.level() || tick >= lift.expiresAt()) {
+				if (entity.isAlive() && entity.getDeltaMovement().y > 0.0) {
+					Vec3 velocity = entity.getDeltaMovement();
+					entity.setDeltaMovement(velocity.x, 0.0, velocity.z);
+				}
+				iterator.remove();
+				continue;
+			}
+			if (entity.getY() >= lift.maximumY()) {
+				entity.setPos(entity.getX(), lift.maximumY(), entity.getZ());
+				Vec3 velocity = entity.getDeltaMovement();
+				entity.setDeltaMovement(velocity.x, 0.0, velocity.z);
+				iterator.remove();
+				continue;
+			}
+			Vec3 velocity = entity.getDeltaMovement();
+			entity.setDeltaMovement(velocity.x, 0.06, velocity.z);
+		}
+	}
+
 	private static boolean allowDamage(LivingEntity victim, DamageSource source, float amount) {
 		if (victim instanceof ServerPlayer player) {
+			if (HanaKurusuTechnique.isHana(player) && !isTechniqueDisabled(player)
+					&& source.is(DamageTypes.FALL) && player.fallDistance > 4.0f) {
+				TechniqueVfx.angelicWings(player);
+				return false;
+			}
 			Long invulnerableUntil = MIRACLE_INVULNERABILITY.get(player.getUUID());
 			if (invulnerableUntil != null) {
 				if (player.level().getServer().getTickCount() < invulnerableUntil) return false;
@@ -432,7 +586,8 @@ public class JJK implements ModInitializer {
 
 		if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == owner
 				|| (!(attacker instanceof Enemy) && !(attacker instanceof ServerPlayer))
-				|| attacker.level() != domain.level() || attacker.distanceToSqr(domain.center()) > 9.0) return true;
+				|| attacker.level() != domain.level()
+				|| attacker.distanceToSqr(domain.center()) > KasumiMiwaTechnique.SIMPLE_DOMAIN_RADIUS * KasumiMiwaTechnique.SIMPLE_DOMAIN_RADIUS) return true;
 
 		APPLYING_DOMAIN_COUNTER.set(true);
 		try {
@@ -446,7 +601,7 @@ public class JJK implements ModInitializer {
 	private static boolean preventMiracleDeath(LivingEntity victim, DamageSource source, float damage) {
 		if (!(victim instanceof ServerPlayer player)) return true;
 		MIRACLE_PENDING.remove(player.getUUID());
-		if (!isHaruta(player) || !(source.getEntity() instanceof ServerPlayer attacker)
+		if (isTechniqueDisabled(player) || !isHaruta(player) || !(source.getEntity() instanceof ServerPlayer attacker)
 				|| attacker == player || player.getAttachedOrCreate(MIRACLES) <= 0) return true;
 
 		setMiracles(player, player.getAttachedOrCreate(MIRACLES) - 1);
@@ -463,7 +618,7 @@ public class JJK implements ModInitializer {
 			float damageTaken, boolean blocked) {
 		if (APPLYING_SNEAK_BONUS.get() || blocked || damageTaken <= 0
 				|| !(source.getEntity() instanceof ServerPlayer attacker) || source.getDirectEntity() != attacker
-				|| attacker == target || !isHaruta(attacker)) return;
+				|| attacker == target || isTechniqueDisabled(attacker) || !isHaruta(attacker)) return;
 		Vec3 toAttacker = attacker.position().subtract(target.position()).multiply(1.0, 0.0, 1.0).normalize();
 		double yaw = Math.toRadians(target.getYRot());
 		Vec3 facing = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
@@ -479,7 +634,7 @@ public class JJK implements ModInitializer {
 
 	private static boolean consumeReverseTechniqueMode(LivingEntity victim, DamageSource source) {
 		if (!(victim instanceof ServerPlayer target) || !(source.getEntity() instanceof ServerPlayer healer)
-				|| healer == target || !ShokoIeiriTechnique.REVERSE_TECHNIQUE.toString()
+				|| healer == target || isTechniqueDisabled(healer) || !ShokoIeiriTechnique.REVERSE_TECHNIQUE.toString()
 				.equals(ACTIVE_MODES.get(healer.getUUID())) || !healer.getMainHandItem().isEmpty()) return false;
 		ACTIVE_MODES.remove(healer.getUUID());
 		ShokoIeiriTechnique.applyToPunchedPlayer(healer, target);
@@ -492,9 +647,10 @@ public class JJK implements ModInitializer {
 	}
 
 	static void startSimpleDomain(ServerPlayer player) {
-		SimpleDomain domain = new SimpleDomain(player.level(), player.position());
+		long tick = player.level().getServer().getTickCount();
+		SimpleDomain domain = new SimpleDomain(player.level(), player.position(), tick);
 		SIMPLE_DOMAINS.put(player.getUUID(), domain);
-		player.sendSystemMessage(Component.literal("Simple Domain active. Stay still and keep your sword out."), true);
+		player.sendSystemMessage(Component.literal("Simple Domain active. Keep your sword out; movement input ends it."), true);
 	}
 
 	static void startMassTreatment(ServerPlayer player) {
@@ -548,9 +704,9 @@ public class JJK implements ModInitializer {
 
 			Vec3 position = state.projectile.position();
 			LivingEntity target = state.level.getEntitiesOfClass(LivingEntity.class,
-					state.projectile.getBoundingBox().inflate(0.55), candidate -> candidate.isAlive()
+					state.projectile.getBoundingBox().inflate(0.9), candidate -> candidate.isAlive()
 							&& !candidate.getUUID().equals(entry.getKey())
-							&& candidate.distanceToSqr(position) <= 1.0).stream().findFirst().orElse(null);
+							&& candidate.distanceToSqr(position) <= 2.25).stream().findFirst().orElse(null);
 			if (target != null) {
 				target.hurtServer(state.level, owner.damageSources().playerAttack(owner), (float) state.damage);
 				stopThrownSword(state);
@@ -594,15 +750,37 @@ public class JJK implements ModInitializer {
 		if (!isValidDomain(player, domain)) {
 			SIMPLE_DOMAINS.remove(player.getUUID());
 			player.sendSystemMessage(Component.literal("Simple Domain ended."), true);
-		} else if (tick % 5 == 0) {
-			TechniqueVfx.simpleDomainRing(domain.level(), domain.center());
+			return;
 		}
+		if (isMovingByInput(player)) {
+			SIMPLE_DOMAINS.remove(player.getUUID());
+			player.sendSystemMessage(Component.literal("Simple Domain ended because you moved."), true);
+			return;
+		}
+
+		// Follow involuntary knockback and player collisions without treating them as movement input.
+		domain.setCenter(player.position());
+		if (tick - domain.lastEnergyDrainTick() >= 20L) {
+			int energy = player.getAttachedOrCreate(CURSED_ENERGY);
+			if (energy < 2) {
+				SIMPLE_DOMAINS.remove(player.getUUID());
+				player.sendSystemMessage(Component.literal("Simple Domain ended: not enough cursed energy."), true);
+				return;
+			}
+			setCursedEnergy(player, energy - 2, TechniqueRegistry.KASUMI_MIWA.maxCursedEnergy());
+			domain.setLastEnergyDrainTick(tick);
+		}
+		if (tick % 5 == 0) TechniqueVfx.simpleDomainRing(domain.level(), domain.center());
 	}
 
 	private static boolean isValidDomain(ServerPlayer player, SimpleDomain domain) {
 		return player.isAlive() && player.level() == domain.level()
-				&& KasumiMiwaTechnique.holdingSword(player)
-				&& player.position().distanceToSqr(domain.center()) <= 0.0001;
+				&& KasumiMiwaTechnique.holdingSword(player);
+	}
+
+	private static boolean isMovingByInput(ServerPlayer player) {
+		var input = player.getLastClientInput();
+		return input != null && (input.forward() || input.backward() || input.left() || input.right() || input.jump());
 	}
 
 	private static void setCursedEnergy(ServerPlayer player, int energy, int maximum) {
@@ -645,7 +823,8 @@ public class JJK implements ModInitializer {
 			return;
 		}
 		int maximum = technique.orElseThrow().maxCursedEnergy();
-		int energy = Math.max(0, Math.min(player.getAttachedOrCreate(CURSED_ENERGY), maximum));
+		int energy = isTechniqueDisabled(player) ? 0
+				: Math.max(0, Math.min(player.getAttachedOrCreate(CURSED_ENERGY), maximum));
 		player.setAttached(CURSED_ENERGY, energy);
 		ServerPlayNetworking.send(player, new CursedEnergyPayload(energy, maximum));
 	}
@@ -671,7 +850,23 @@ public class JJK implements ModInitializer {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	private record SimpleDomain(ServerLevel level, Vec3 center) { }
+	private static final class SimpleDomain {
+		private final ServerLevel level;
+		private Vec3 center;
+		private long lastEnergyDrainTick;
+
+		private SimpleDomain(ServerLevel level, Vec3 center, long createdAtTick) {
+			this.level = level;
+			this.center = center;
+			this.lastEnergyDrainTick = createdAtTick;
+		}
+
+		private ServerLevel level() { return level; }
+		private Vec3 center() { return center; }
+		private void setCenter(Vec3 center) { this.center = center; }
+		private long lastEnergyDrainTick() { return lastEnergyDrainTick; }
+		private void setLastEnergyDrainTick(long tick) { lastEnergyDrainTick = tick; }
+	}
 
 	private static final class ThrownSwordState {
 		private final ServerLevel level;
@@ -697,6 +892,8 @@ public class JJK implements ModInitializer {
 			this.lastPosition = origin;
 		}
 	}
+
+	private record JacobsLadderLift(ServerLevel level, LivingEntity entity, double maximumY, long expiresAt) { }
 
 	public record UseAbilityPayload(int slot) implements CustomPacketPayload {
 		@Override public Type<? extends CustomPacketPayload> type() { return USE_ABILITY_TYPE; }

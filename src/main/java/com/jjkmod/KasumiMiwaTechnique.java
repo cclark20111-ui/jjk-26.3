@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class KasumiMiwaTechnique {
+	static final double SIMPLE_DOMAIN_RADIUS = 3.5;
+
 	public static final Technique TECHNIQUE = new Technique(
 			JJK.id("kasumi_miwa"),
 			Component.literal("Kasumi Miwa"),
@@ -24,7 +26,7 @@ public final class KasumiMiwaTechnique {
 							Component.literal("Hold a sword to use Sword Sweep."), KasumiMiwaTechnique::swordSweep,
 							TechniqueVfx::swordSweep, null),
 					new Ability(JJK.id("simple_domain"), Component.literal("Simple Domain"),
-							Component.literal("Cancels hostile hits in a 3-block radius and reflects half their damage. Costs 40 CE."),
+							Component.literal("Cancels hostile hits in a 3.5-block radius and reflects half their damage. Costs 40 CE, then drains 2 CE per second."),
 							Items.SHIELD, 40, 0,
 							player -> holdingSword(player) && !JJK.hasSimpleDomain(player),
 							Component.literal("Hold a sword and make sure Simple Domain is not already active."),

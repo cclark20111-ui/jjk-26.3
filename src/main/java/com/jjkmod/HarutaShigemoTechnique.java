@@ -18,7 +18,7 @@ public final class HarutaShigemoTechnique {
 			40,
 			List.of(
 					new Ability(JJK.id("trick_shot"), Component.literal("Trick Shot"),
-							Component.literal("Throw your held sword up to 10 blocks. It returns after 5 seconds and deals 75% of your sword's melee damage. Costs 10 CE; 12 second ability cooldown."),
+							Component.literal("Throw your held sword up to 10 blocks. It returns after 5 seconds and deals 75% of your sword's melee damage plus 2 damage. Costs 10 CE; 12 second ability cooldown."),
 							Items.IRON_SWORD, 10, 240,
 							player -> holdingSword(player) && !JJK.hasThrownSword(player),
 							Component.literal("Hold a sword to use Trick Shot."), JJK::startTrickShot,

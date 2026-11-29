@@ -10,7 +10,8 @@ public final class TechniqueRegistry {
 	public static final Technique KASUMI_MIWA = KasumiMiwaTechnique.TECHNIQUE;
 	public static final Technique SHOKO_IEIRI = ShokoIeiriTechnique.TECHNIQUE;
 	public static final Technique HARUTA_SHIGEMO = HarutaShigemoTechnique.TECHNIQUE;
-	private static final List<Technique> TECHNIQUES = List.of(KASUMI_MIWA, SHOKO_IEIRI, HARUTA_SHIGEMO);
+	public static final Technique HANA_KURUSU = HanaKurusuTechnique.TECHNIQUE;
+	private static final List<Technique> TECHNIQUES = List.of(KASUMI_MIWA, SHOKO_IEIRI, HARUTA_SHIGEMO, HANA_KURUSU);
 
 	private TechniqueRegistry() { }
 	public static List<Technique> all() { return TECHNIQUES; }

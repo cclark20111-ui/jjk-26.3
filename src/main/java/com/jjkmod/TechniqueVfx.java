@@ -20,8 +20,8 @@ public final class TechniqueVfx {
 	public static void simpleDomainRing(ServerLevel level, Vec3 center) {
 		for (int i = 0; i < DOMAIN_RING_POINTS; i++) {
 			double angle = Math.PI * 2.0 * i / DOMAIN_RING_POINTS;
-			double x = center.x + Math.cos(angle) * 3.0;
-			double z = center.z + Math.sin(angle) * 3.0;
+			double x = center.x + Math.cos(angle) * KasumiMiwaTechnique.SIMPLE_DOMAIN_RADIUS;
+			double z = center.z + Math.sin(angle) * KasumiMiwaTechnique.SIMPLE_DOMAIN_RADIUS;
 			level.sendParticles(ParticleTypes.SOUL, x, center.y + 0.06, z, 1, 0, 0, 0, 0);
 		}
 	}
@@ -94,6 +94,67 @@ public final class TechniqueVfx {
 				player.getZ(), 32, 0.45, 0.7, 0.45, 0.1);
 		player.level().sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.0,
 				player.getZ(), 8, 0.35, 0.5, 0.35, 0.03);
+	}
+
+	public static void angelicWings(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.2, player.getZ(),
+				18, 0.45, 0.12, 0.45, 0.02);
+	}
+
+	public static void techniqueExtinguishment(ServerPlayer player) {
+		ServerLevel level = player.level();
+		for (int i = 0; i < 12; i++) {
+			double angle = Math.PI * 2.0 * i / 12.0;
+			double x = player.getX() + Math.cos(angle) * 0.65;
+			double z = player.getZ() + Math.sin(angle) * 0.65;
+			level.sendParticles(ParticleTypes.END_ROD, x, player.getY() + 1.0, z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void techniqueExtinguishmentHit(ServerLevel level, Vec3 target) {
+		for (int i = 0; i < 20; i++) {
+			double angle = Math.PI * 2.0 * i / 20.0;
+			double x = target.x + Math.cos(angle) * 0.75;
+			double z = target.z + Math.sin(angle) * 0.75;
+			level.sendParticles(ParticleTypes.ENCHANTED_HIT, x, target.y + 0.9, z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(ParticleTypes.END_ROD, target.x, target.y + 1.0, target.z,
+				16, 0.25, 0.5, 0.25, 0.04);
+	}
+
+	public static void jacobsLadderActivation(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1.0, center.z,
+				12, 0.25, 0.55, 0.25, 0.04);
+		level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1.0, center.z, 1, 0, 0, 0, 0);
+	}
+
+	public static void jacobsLadderBeam(ServerLevel level, Vec3 center) {
+		double middleY = (level.getMinY() + level.getMaxY()) / 2.0;
+		double verticalSpread = level.getHeight() / 6.0;
+		level.sendParticles(ParticleTypes.END_ROD, center.x, middleY, center.z,
+				120, 0.12, verticalSpread, 0.12, 0.0);
+		for (int i = 0; i < 12; i++) {
+			double angle = Math.PI * 2.0 * i / 12.0;
+			double x = center.x + Math.cos(angle) * 5.0;
+			double z = center.z + Math.sin(angle) * 5.0;
+			level.sendParticles(ParticleTypes.END_ROD, x, middleY, z,
+					10, 0.05, verticalSpread, 0.05, 0.0);
+		}
+		for (int i = 0; i < 32; i++) {
+			double angle = Math.PI * 2.0 * i / 32.0;
+			double x = center.x + Math.cos(angle) * 5.0;
+			double z = center.z + Math.sin(angle) * 5.0;
+			level.sendParticles(ParticleTypes.END_ROD, x, center.y + 0.05, z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void jacobsLadderHit(ServerLevel level, Vec3 target) {
+		level.sendParticles(ParticleTypes.END_ROD, target.x, target.y + 1.0, target.z,
+				18, 0.25, 0.55, 0.25, 0.04);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.x, target.y + 0.8, target.z,
+				12, 0.45, 0.65, 0.45, 0.06);
 	}
 
 	public static void swordSweep(ServerPlayer player) {
