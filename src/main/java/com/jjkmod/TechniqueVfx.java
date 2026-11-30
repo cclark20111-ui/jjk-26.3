@@ -17,6 +17,67 @@ public final class TechniqueVfx {
 		simpleDomainRing(player.level(), player.position());
 	}
 
+	public static void rantaGaze(ServerPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 direction = player.getLookAngle().normalize();
+		for (int i = 1; i <= 8; i++) {
+			Vec3 point = eye.add(direction.scale(i * 0.45));
+			player.level().sendParticles(ParticleTypes.GLOW, point.x, point.y, point.z, 2,
+					0.04, 0.04, 0.04, 0.01);
+		}
+	}
+
+	public static void inverseThreshold(ServerPlayer player) {
+		Vec3 center = player.position();
+		for (int i = 0; i < 16; i++) {
+			double angle = Math.PI * 2.0 * i / 16.0;
+			double x = center.x + Math.cos(angle) * 0.9;
+			double z = center.z + Math.sin(angle) * 0.9;
+			player.level().sendParticles(ParticleTypes.CRIT, x, center.y + 1.0, z, 1,
+					0.02, 0.15, 0.02, 0.01);
+		}
+	}
+
+	public static void bodilyDetonation(ServerPlayer player) {
+		Vec3 hand = player.getEyePosition().add(player.getLookAngle().normalize().scale(0.45));
+		player.level().sendParticles(ParticleTypes.SNOWFLAKE, hand.x, hand.y - 0.25, hand.z,
+				12, 0.12, 0.12, 0.12, 0.02);
+		explosiveDetonation(player.level(), player.position());
+	}
+
+	public static void explosiveCharge(ServerPlayer player) {
+		Vec3 center = player.position();
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y + 1.0, center.z,
+				5, 0.35, 0.55, 0.35, 0.02);
+	}
+
+	public static void explosiveDetonation(ServerLevel level, Vec3 center) {
+		level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 0.5, center.z, 1,
+				0, 0, 0, 0);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 0.5, center.z,
+				24, 1.1, 0.7, 1.1, 0.08);
+		level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.3, center.z,
+				18, 1.0, 0.5, 1.0, 0.04);
+	}
+
+	public static void graniteCharge(ServerPlayer player) {
+		Vec3 center = player.getEyePosition();
+		player.level().sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z,
+				6, 0.16, 0.16, 0.16, 0.03);
+	}
+
+	public static void graniteBlast(ServerLevel level, Vec3 start, Vec3 end) {
+		Vec3 beam = end.subtract(start);
+		int steps = Math.max(1, (int) (beam.length() / 0.45));
+		for (int i = 0; i <= steps; i++) {
+			Vec3 point = start.add(beam.scale((double) i / steps));
+			level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z, 2,
+					0.035, 0.035, 0.035, 0.015);
+			if (i % 2 == 0) level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z,
+					1, 0.025, 0.025, 0.025, 0.01);
+		}
+	}
+
 	public static void simpleDomainRing(ServerLevel level, Vec3 center) {
 		for (int i = 0; i < DOMAIN_RING_POINTS; i++) {
 			double angle = Math.PI * 2.0 * i / DOMAIN_RING_POINTS;

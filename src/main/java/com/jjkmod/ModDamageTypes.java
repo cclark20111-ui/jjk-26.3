@@ -7,6 +7,8 @@ import net.minecraft.world.damagesource.DamageType;
 public final class ModDamageTypes {
 	public static final ResourceKey<DamageType> JACOBS_LADDER =
 			ResourceKey.create(Registries.DAMAGE_TYPE, JJK.id("jacobs_ladder"));
+	public static final ResourceKey<DamageType> IORI_EXPLOSION =
+			ResourceKey.create(Registries.DAMAGE_TYPE, JJK.id("iori_explosion"));
 
 	private ModDamageTypes() { }
 }

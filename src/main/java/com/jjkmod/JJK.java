@@ -115,6 +115,10 @@ public class JJK implements ModInitializer {
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID playerId = handler.player.getUUID();
+			RantaZeninTechnique.clear(handler.player);
+			JiroAwasakaTechnique.clear(handler.player);
+			IoriHazenokiTechnique.clear(handler.player);
+			RyuIshigoriTechnique.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
 			ACTIVE_MODES.remove(playerId);
@@ -136,9 +140,15 @@ public class JJK implements ModInitializer {
 			JACOBS_LADDER_LIFTS.clear();
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(JJK::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(IoriHazenokiTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DEATH.register(IoriHazenokiTechnique::preventBlastDeath);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applyHanaHitAbility);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applySneakAttack);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(RantaZeninTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(JiroAwasakaTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(IoriHazenokiTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(RyuIshigoriTechnique::afterDamage);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("jjk")
@@ -149,6 +159,10 @@ public class JJK implements ModInitializer {
 									ServerPlayer player = context.getSource().getPlayerOrException();
 									player.setAttached(TECHNIQUE, "");
 									player.setAttached(CURSED_ENERGY, -1);
+								RantaZeninTechnique.clear(player);
+								JiroAwasakaTechnique.clear(player);
+									IoriHazenokiTechnique.clear(player);
+									RyuIshigoriTechnique.clear(player);
 									SIMPLE_DOMAINS.remove(player.getUUID());
 									MASS_TREATMENTS.remove(player.getUUID());
 									ACTIVE_MODES.remove(player.getUUID());
@@ -224,9 +238,13 @@ public class JJK implements ModInitializer {
 
 			if (!techniqueDisabled) {
 				technique.orElseThrow().passive().accept(player);
-				if (tick > 0 && tick % 20 == 0) regenerateCursedEnergy(player, technique.orElseThrow());
+				int regenerationInterval = technique.orElseThrow().id().equals(RyuIshigoriTechnique.TECHNIQUE.id())
+						? RyuIshigoriTechnique.regenerationInterval(player) : 20;
+				if (tick > 0 && tick % regenerationInterval == 0) regenerateCursedEnergy(player, technique.orElseThrow());
 				maintainDomain(player, tick);
 				if (MASS_TREATMENTS.containsKey(player.getUUID())) ShokoIeiriTechnique.tickMassTreatment(player);
+			} else if (technique.orElseThrow().id().equals(IoriHazenokiTechnique.TECHNIQUE.id())) {
+				IoriHazenokiTechnique.clear(player);
 			}
 		}
 
@@ -371,6 +389,10 @@ public class JJK implements ModInitializer {
 			return false;
 		}
 		player.setAttached(TECHNIQUE, techniqueId.toString());
+		RantaZeninTechnique.clear(player);
+		JiroAwasakaTechnique.clear(player);
+		IoriHazenokiTechnique.clear(player);
+		RyuIshigoriTechnique.clear(player);
 		player.setAttached(CURSED_ENERGY, isTechniqueDisabled(player) ? 0 : technique.orElseThrow().maxCursedEnergy());
 		SIMPLE_DOMAINS.remove(player.getUUID());
 		MASS_TREATMENTS.remove(player.getUUID());
@@ -441,6 +463,18 @@ public class JJK implements ModInitializer {
 		return player.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS) > System.currentTimeMillis();
 	}
 
+	static void clearActiveMode(ServerPlayer player, Identifier abilityId) {
+		ACTIVE_MODES.remove(player.getUUID(), abilityId.toString());
+	}
+
+	static void setCustomCooldown(ServerPlayer player, Identifier abilityId, int slot, int durationTicks) {
+		if (durationTicks <= 0) return;
+		long now = player.level().getServer().getTickCount();
+		COOLDOWNS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>())
+				.put(abilityId.toString(), now + durationTicks);
+		ServerPlayNetworking.send(player, new CooldownPayload(slot, durationTicks));
+	}
+
 	static void armHanaAbility(ServerPlayer player, Identifier abilityId) {
 		HANA_PENDING_ABILITIES.put(player.getUUID(), abilityId.toString());
 		if (HanaKurusuTechnique.TECHNIQUE_EXTINGUISHMENT.equals(abilityId)) {
@@ -481,6 +515,9 @@ public class JJK implements ModInitializer {
 		SIMPLE_DOMAINS.remove(targetId);
 		MASS_TREATMENTS.remove(targetId);
 		ACTIVE_MODES.remove(targetId);
+		JiroAwasakaTechnique.clear(target);
+		IoriHazenokiTechnique.clear(target);
+		RyuIshigoriTechnique.clear(target);
 		MIRACLE_PENDING.remove(targetId);
 		MIRACLE_INVULNERABILITY.remove(targetId);
 		INTERCEPTIONS.remove(targetId);
@@ -783,7 +820,7 @@ public class JJK implements ModInitializer {
 		return input != null && (input.forward() || input.backward() || input.left() || input.right() || input.jump());
 	}
 
-	private static void setCursedEnergy(ServerPlayer player, int energy, int maximum) {
+	static void setCursedEnergy(ServerPlayer player, int energy, int maximum) {
 		int clamped = Math.max(0, Math.min(energy, maximum));
 		if (player.getAttachedOrCreate(CURSED_ENERGY) == clamped) return;
 		player.setAttached(CURSED_ENERGY, clamped);
