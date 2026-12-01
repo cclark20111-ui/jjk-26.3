@@ -9,8 +9,6 @@ public final class ModDamageTypes {
 			ResourceKey.create(Registries.DAMAGE_TYPE, JJK.id("jacobs_ladder"));
 	public static final ResourceKey<DamageType> IORI_EXPLOSION =
 			ResourceKey.create(Registries.DAMAGE_TYPE, JJK.id("iori_explosion"));
-	public static final ResourceKey<DamageType> SOUL_SPLIT =
-			ResourceKey.create(Registries.DAMAGE_TYPE, JJK.id("soul_split"));
 
 	private ModDamageTypes() { }
 }

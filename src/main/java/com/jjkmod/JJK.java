@@ -105,7 +105,6 @@ public class JJK implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		PayloadTypeRegistry.serverboundPlay().register(USE_ABILITY_TYPE, USE_ABILITY_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(CursedTools.TOOL_ABILITY_TYPE, CursedTools.TOOL_ABILITY_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TECHNIQUE_STATE_TYPE, TECHNIQUE_STATE_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(COOLDOWN_TYPE, COOLDOWN_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CURSED_ENERGY_TYPE, CURSED_ENERGY_CODEC);
@@ -113,8 +112,6 @@ public class JJK implements ModInitializer {
 
 		ServerPlayNetworking.registerGlobalReceiver(USE_ABILITY_TYPE, (payload, context) ->
 				context.server().execute(() -> handleAbilityInput(context.player(), payload)));
-		ServerPlayNetworking.registerGlobalReceiver(CursedTools.TOOL_ABILITY_TYPE, (payload, context) ->
-				context.server().execute(() -> CursedTools.activate(context.player())));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			migrateAndInitializePlayer(handler.player);
 			syncPlayerState(handler.player);
@@ -126,7 +123,7 @@ public class JJK implements ModInitializer {
 			JiroAwasakaTechnique.clear(handler.player);
 			IoriHazenokiTechnique.clear(handler.player);
 			RyuIshigoriTechnique.clear(handler.player);
-			CursedTools.clear(handler.player);
+			DragonBoneKatana.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
 			ACTIVE_MODES.remove(playerId);
@@ -158,8 +155,7 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JiroAwasakaTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(IoriHazenokiTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(RyuIshigoriTechnique::afterDamage);
-		ServerLivingEntityEvents.AFTER_DAMAGE.register(CursedTools::afterDamage);
-		CursedTools.register();
+		DragonBoneKatana.register();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("jjk")

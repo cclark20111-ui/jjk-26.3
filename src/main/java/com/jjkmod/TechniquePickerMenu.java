@@ -1,6 +1,7 @@
 package com.jjkmod;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 
 /** Small vanilla chest picker; no custom screen is required. */
 public final class TechniquePickerMenu extends ChestMenu {
+	private static final int MAX_LORE_LINE_LENGTH = 40;
 	private final List<Technique> techniques;
 
 	private TechniquePickerMenu(MenuType<?> type, int id, Inventory inventory, SimpleContainer container,
@@ -40,23 +43,78 @@ public final class TechniquePickerMenu extends ChestMenu {
 		SimpleContainer container = new SimpleContainer(rows * 9);
 		for (int slot = 0; slot < techniques.size() && slot < container.getContainerSize(); slot++) {
 			Technique technique = techniques.get(slot);
-			ItemStack icon = new ItemStack(technique.abilities().isEmpty() ? Items.ENCHANTED_BOOK : technique.abilities().getFirst().icon());
+			ItemStack icon = new ItemStack(iconFor(technique));
 			icon.set(DataComponents.CUSTOM_NAME, technique.name());
 			List<Component> lore = new ArrayList<>();
-			lore.add(technique.shortDescription());
-			lore.add(technique.description());
+			addHeading(lore, "OVERVIEW");
+			addWrappedLore(lore, technique.shortDescription());
+			addHeading(lore, "PASSIVE & DETAILS");
+			addWrappedLore(lore, technique.description());
+			if (!technique.abilities().isEmpty()) addHeading(lore, "ABILITIES");
 			for (Ability ability : technique.abilities()) {
-				lore.add(Component.literal(ability.name().getString() + " (" + ability.cursedEnergyCost()
-						+ " CE): " + ability.description().getString()));
+				addWrappedLore(lore, ability.name().copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+				addWrappedLore(lore, ability.description().copy().withStyle(ChatFormatting.GRAY));
+				addWrappedLore(lore, Component.literal("Cost: " + ability.cursedEnergyCost() + " CE  |  Cooldown: "
+						+ formatCooldown(ability.cooldownTicks())).withStyle(ChatFormatting.DARK_GRAY));
 			}
-			lore.add(Component.literal("Maximum cursed energy: " + technique.maxCursedEnergy() + " CE"));
-			lore.add(Component.literal("Click to choose"));
+			addWrappedLore(lore, Component.literal("Maximum cursed energy: " + technique.maxCursedEnergy() + " CE")
+					.withStyle(ChatFormatting.GOLD));
+			lore.add(Component.literal("Click to choose").withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
 			icon.set(DataComponents.LORE, new ItemLore(lore));
 			container.setItem(slot, icon);
 		}
 		player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
 				new TechniquePickerMenu(type, id, inventory, container, rows, techniques),
 				Component.literal("Choose a Cursed Technique")));
+	}
+
+	private static Item iconFor(Technique technique) {
+		return switch (technique.id().getPath()) {
+			case "kasumi_miwa" -> Items.DIAMOND_SWORD;
+			case "shoko_ieiri" -> Items.GOLDEN_APPLE;
+			case "haruta_shigemo" -> Items.IRON_SWORD;
+			case "hana_kurusu" -> Items.END_ROD;
+			case "ranta_zenin" -> Items.ENDER_EYE;
+			case "jiro_awasaka" -> Items.COMPARATOR;
+			case "iori_hazenoki" -> Items.TNT;
+			case "ryu_ishigori" -> Items.BEACON;
+			default -> technique.abilities().isEmpty() ? Items.ENCHANTED_BOOK : technique.abilities().getFirst().icon();
+		};
+	}
+
+	private static void addHeading(List<Component> lore, String heading) {
+		lore.add(Component.literal(heading).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+	}
+
+	private static String formatCooldown(int ticks) {
+		if (ticks <= 0) return "None";
+		if (ticks % 20 == 0) return ticks / 20 + "s";
+		return String.format(java.util.Locale.ROOT, "%.1fs", ticks / 20.0);
+	}
+
+	private static void addWrappedLore(List<Component> lore, Component text) {
+		String value = text.getString().trim();
+		if (value.isEmpty()) return;
+
+		StringBuilder line = new StringBuilder();
+		for (String word : value.split("\\s+")) {
+			while (word.length() > MAX_LORE_LINE_LENGTH) {
+				if (!line.isEmpty()) {
+					lore.add(Component.literal(line.toString()).withStyle(text.getStyle()));
+					line.setLength(0);
+				}
+				lore.add(Component.literal(word.substring(0, MAX_LORE_LINE_LENGTH)).withStyle(text.getStyle()));
+				word = word.substring(MAX_LORE_LINE_LENGTH);
+			}
+
+			if (!line.isEmpty() && line.length() + 1 + word.length() > MAX_LORE_LINE_LENGTH) {
+				lore.add(Component.literal(line.toString()).withStyle(text.getStyle()));
+				line.setLength(0);
+			}
+			if (!line.isEmpty()) line.append(' ');
+			line.append(word);
+		}
+		if (!line.isEmpty()) lore.add(Component.literal(line.toString()).withStyle(text.getStyle()));
 	}
 
 	@Override

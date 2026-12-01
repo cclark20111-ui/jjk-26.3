@@ -18,7 +18,6 @@ public final class JJKClient implements ClientModInitializer {
 			registerAbilityKey("key.jjk.ability_2", 70),
 			registerAbilityKey("key.jjk.ability_3", 71)
 	};
-	private static final KeyMapping USE_TOOL_ABILITY = registerAbilityKey("key.jjk.cursed_tool_ability", 82);
 	private static final boolean[] WAS_DOWN = new boolean[USE_ABILITIES.length];
 
 	private static KeyMapping registerAbilityKey(String translationKey, int keyCode) {
@@ -44,13 +43,6 @@ public final class JJKClient implements ClientModInitializer {
 			AbilityHotbarHud.tick();
 			for (int slot = 0; slot < USE_ABILITIES.length; slot++) {
 				boolean down = USE_ABILITIES[slot].isDown();
-				boolean holdingTool = client.player != null && CursedTools.isCursedTool(client.player.getMainHandItem());
-				if (slot == 0 && holdingTool) {
-					if (!down && WAS_DOWN[slot]) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_RELEASE);
-					while (USE_ABILITIES[slot].consumeClick()) { }
-					WAS_DOWN[slot] = down;
-					continue;
-				}
 				boolean ryuChargeKey = slot == 0 && AbilityHotbarHud.isRyuTechnique();
 				if (ryuChargeKey) {
 					if (down && !WAS_DOWN[slot] && client.gui.screen() == null) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_PRESS);
@@ -63,13 +55,6 @@ public final class JJKClient implements ClientModInitializer {
 					}
 				}
 				WAS_DOWN[slot] = down;
-			}
-			while (USE_TOOL_ABILITY.consumeClick()) {
-				if (client.gui.screen() == null && client.player != null
-						&& CursedTools.isCursedTool(client.player.getMainHandItem())
-						&& client.getConnection() != null && ClientPlayNetworking.canSend(CursedTools.TOOL_ABILITY_TYPE)) {
-					ClientPlayNetworking.send(new CursedTools.ToolAbilityPayload());
-				}
 			}
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, JJK.id("ability_hotbar"),

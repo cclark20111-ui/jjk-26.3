@@ -21,16 +21,6 @@ Versioning:
 - **Iori Hazenoki (60 CE):** Blast Resistant reduces explosive damage by 85%, and Explosive Might increases knockback from Iori's hits by 10%. **Bodily Detonation** forms and detonates an explosive snowball, dealing 4 damage to nearby living entities within 5 blocks and 2.5 damage to Iori; it costs 10 CE and has a 4-second cooldown. **Explosive Suicide** applies Slowness III in a 7-block radius, then detonates after five seconds for 15 damage to entities in the area and Iori. Iori then gains Regeneration I and Absorption I. It costs 60 CE.
 - **Ryu Ishigori (65 CE):** Below 5 CE, Ryu gains Strength I while cursed energy regenerates 10% more slowly; this ends when he has enough CE to use Granite Blast's first tier. **Granite Blast** charges while Slowness IV is active. Hold the ability key to charge and release it to fire. Hold for up to six seconds to reach the highest tier. CE is spent only when the shot fires; taking damage cancels the charge without spending CE. Tiers (damage/range/hold/CE/cooldown): 2/10 blocks/0s/5/1s, 4/20/1.5s/10/5s, 12/30/3s/15/8s, 16/40/4.5s/20/12s, and 18/50/6s/25/20s. **Granite Scatter** fires three consecutive 3-damage blasts, each with 20% extra knockback; it costs 30 CE and has a 10-second cooldown.
 
-## Cursed tools
+## Cursed weapon
 
-Each tool has a configurable **Cursed Tool Ability** key (default `R`), a separate cooldown, a custom pixel-art texture, and a custom handheld model. The keybind is listed under Controls. While holding a cursed tool in the main hand, its key takes priority over the technique's first ability key.
-
-- **Playful Cloud:** 9 damage, 0.9 attack speed, 1,800 durability. Raw Power arms the next hit to deal 50% extra damage against armored or Resistance-protected targets; 8-second cooldown.
-- **Split Soul Katana:** 8 damage, 1.6 attack speed, 1,400 durability. Soul Splitter adds damage that bypasses part of the target's armor and adds extra damage against heavy armor; 10-second cooldown.
-- **Inverted Spear of Heaven:** 7 damage, 1.2 attack speed, 1,200 durability, 4-block melee reach. Technique Nullification disables a player's modded technique for 3 seconds on the next hit; 15-second cooldown.
-- **Dragon-Bone:** 8 damage, 1.0 attack speed, 1,600 durability. Stores energy when its holder deals or receives damage. Kinetic Storage releases a stronger targeted strike when more energy has built up; 12-second cooldown.
-- **Chain of a Thousand Miles:** 5 damage, 1.4 attack speed, 2,000 durability, 6-block melee reach. Infinite Extension pulls a targeted enemy toward the holder or pulls the holder toward a targeted block; 8-second cooldown.
-
-The items appear in the Combat creative tab and can also be obtained with `/give @s jjk:playful_cloud`, `/give @s jjk:split_soul_katana`, `/give @s jjk:inverted_spear_of_heaven`, `/give @s jjk:dragon_bone`, or `/give @s jjk:chain_of_a_thousand_miles`.
-
-
+- **Dragon Bone Katana:** A custom-textured katana with 8 damage, 1.6 attack speed, and 1,600 durability. Each successful melee hit dealt adds 10% kinetic energy; each successful melee hit received while holding it adds 15%, up to 100%. Stored energy boosts outgoing damage and knockback by 15% above 25%, 30% above 50%, 45% above 75%, and 60% at 100%. Right-click to arm Release mode; your next successful hit adds the stored energy percentage to its damage and knockback, then empties the meter. `/give @s jjk:dragon_bone_katana`
