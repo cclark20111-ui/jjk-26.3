@@ -18,6 +18,8 @@ public final class JJKClient implements ClientModInitializer {
 			registerAbilityKey("key.jjk.ability_2", 70),
 			registerAbilityKey("key.jjk.ability_3", 71)
 	};
+	private static final KeyMapping USE_TOOL_ABILITY = registerAbilityKey("key.jjk.cursed_tool_ability", 82);
+	private static final boolean[] WAS_DOWN = new boolean[USE_ABILITIES.length];
 
 	private static KeyMapping registerAbilityKey(String translationKey, int keyCode) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, InputConstants.Type.KEYBOARD, keyCode, KeyMapping.Category.MISC));
@@ -34,20 +36,51 @@ public final class JJKClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(JJK.MIRACLE_STATE_TYPE, (payload, context) ->
 				context.client().execute(() -> AbilityHotbarHud.setMiracles(payload.count())));
 
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AbilityHotbarHud.clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			AbilityHotbarHud.clear();
+			java.util.Arrays.fill(WAS_DOWN, false);
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			AbilityHotbarHud.tick();
 			for (int slot = 0; slot < USE_ABILITIES.length; slot++) {
-				while (USE_ABILITIES[slot].consumeClick()) {
-					if (client.player != null && client.gui.screen() == null && client.getConnection() != null
-							&& ClientPlayNetworking.canSend(JJK.USE_ABILITY_TYPE)) {
-						ClientPlayNetworking.send(new JJK.UseAbilityPayload(slot));
+				boolean down = USE_ABILITIES[slot].isDown();
+				boolean holdingTool = client.player != null && CursedTools.isCursedTool(client.player.getMainHandItem());
+				if (slot == 0 && holdingTool) {
+					if (!down && WAS_DOWN[slot]) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_RELEASE);
+					while (USE_ABILITIES[slot].consumeClick()) { }
+					WAS_DOWN[slot] = down;
+					continue;
+				}
+				boolean ryuChargeKey = slot == 0 && AbilityHotbarHud.isRyuTechnique();
+				if (ryuChargeKey) {
+					if (down && !WAS_DOWN[slot] && client.gui.screen() == null) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_PRESS);
+					if (!down && WAS_DOWN[slot]) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_RELEASE);
+					while (USE_ABILITIES[slot].consumeClick()) { }
+				} else {
+					if (slot == 0 && !down && WAS_DOWN[slot]) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_RELEASE);
+					while (USE_ABILITIES[slot].consumeClick()) {
+						if (client.gui.screen() == null) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_CLICK);
 					}
+				}
+				WAS_DOWN[slot] = down;
+			}
+			while (USE_TOOL_ABILITY.consumeClick()) {
+				if (client.gui.screen() == null && client.player != null
+						&& CursedTools.isCursedTool(client.player.getMainHandItem())
+						&& client.getConnection() != null && ClientPlayNetworking.canSend(CursedTools.TOOL_ABILITY_TYPE)) {
+					ClientPlayNetworking.send(new CursedTools.ToolAbilityPayload());
 				}
 			}
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, JJK.id("ability_hotbar"),
 				(graphics, deltaTracker) -> AbilityHotbarHud.render(graphics));
+	}
+
+	private static void sendAbilityInput(Minecraft client, int slot, int input) {
+		if (client.player != null && client.getConnection() != null
+				&& ClientPlayNetworking.canSend(JJK.USE_ABILITY_TYPE)) {
+			ClientPlayNetworking.send(new JJK.UseAbilityPayload(slot, input));
+		}
 	}
 
 	public static Component abilityKeyLabel(int slot) {

@@ -1,4 +1,12 @@
 {
   "death.attack.jjk_jacobs_ladder": "%1$s was struck by Jacob's Ladder",
-  "death.attack.jjk_jacobs_ladder.player": "%1$s was struck by %2$s's Jacob's Ladder"
+  "death.attack.jjk_jacobs_ladder.player": "%1$s was struck by %2$s's Jacob's Ladder",
+  "death.attack.jjk_soul_split": "%1$s was cut by a Split Soul Katana",
+  "death.attack.jjk_soul_split.player": "%1$s was cut by %2$s's Split Soul Katana",
+  "item.jjk.playful_cloud": "Playful Cloud",
+  "item.jjk.split_soul_katana": "Split Soul Katana",
+  "item.jjk.inverted_spear_of_heaven": "Inverted Spear of Heaven",
+  "item.jjk.dragon_bone": "Dragon-Bone",
+  "item.jjk.chain_of_a_thousand_miles": "Chain of a Thousand Miles",
+  "key.jjk.cursed_tool_ability": "Cursed Tool Ability"
 }

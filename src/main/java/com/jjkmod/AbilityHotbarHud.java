@@ -55,6 +55,10 @@ public final class AbilityHotbarHud {
 		miracles = 0;
 	}
 
+	public static boolean isRyuTechnique() {
+		return TechniqueRegistry.RYU_ISHIGORI.id().toString().equals(techniqueId);
+	}
+
 	public static void render(GuiGraphicsExtractor graphics) {
 		Technique technique = TechniqueRegistry.find(Identifier.tryParse(techniqueId)).orElse(null);
 		if (technique == null || technique.abilities().isEmpty()) return;

@@ -78,6 +78,25 @@ public final class TechniqueVfx {
 		}
 	}
 
+	public static void cursedToolStrike(ServerLevel level, Vec3 position, int tint) {
+		level.sendParticles(ParticleTypes.CRIT, position.x, position.y + 0.8, position.z,
+				12, 0.25, 0.35, 0.25, 0.08);
+		level.sendParticles(ParticleTypes.ENCHANTED_HIT, position.x, position.y + 0.9, position.z,
+				8, 0.2, 0.3, 0.2, 0.04);
+	}
+
+	public static void chainExtension(ServerLevel level, Vec3 start, Vec3 end) {
+		Vec3 line = end.subtract(start);
+		int steps = Math.max(1, (int) (line.length() / 0.35));
+		for (int i = 0; i <= steps; i++) {
+			Vec3 point = start.add(line.scale((double) i / steps));
+			if (i % 2 == 0) level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z,
+					1, 0.025, 0.025, 0.025, 0.01);
+		}
+		level.sendParticles(ParticleTypes.ENCHANTED_HIT, end.x, end.y, end.z,
+				8, 0.15, 0.15, 0.15, 0.03);
+	}
+
 	public static void simpleDomainRing(ServerLevel level, Vec3 center) {
 		for (int i = 0; i < DOMAIN_RING_POINTS; i++) {
 			double angle = Math.PI * 2.0 * i / DOMAIN_RING_POINTS;
@@ -192,17 +211,11 @@ public final class TechniqueVfx {
 	}
 
 	public static void jacobsLadderBeam(ServerLevel level, Vec3 center) {
-		double middleY = (level.getMinY() + level.getMaxY()) / 2.0;
-		double verticalSpread = level.getHeight() / 6.0;
-		level.sendParticles(ParticleTypes.END_ROD, center.x, middleY, center.z,
-				120, 0.12, verticalSpread, 0.12, 0.0);
-		for (int i = 0; i < 12; i++) {
-			double angle = Math.PI * 2.0 * i / 12.0;
-			double x = center.x + Math.cos(angle) * 5.0;
-			double z = center.z + Math.sin(angle) * 5.0;
-			level.sendParticles(ParticleTypes.END_ROD, x, middleY, z,
-					10, 0.05, verticalSpread, 0.05, 0.0);
+		for (double y = level.getMinY(); y < level.getMaxY(); y += 3.0) {
+			level.sendParticles(ParticleTypes.END_ROD, center.x, y, center.z,
+					3, 0.06, 1.6, 0.06, 0.01);
 		}
+		level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 1.0, center.z, 1, 0, 0, 0, 0);
 		for (int i = 0; i < 32; i++) {
 			double angle = Math.PI * 2.0 * i / 32.0;
 			double x = center.x + Math.cos(angle) * 5.0;

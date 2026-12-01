@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": { "layer0": "jjk:item/chain_of_a_thousand_miles" }
+}

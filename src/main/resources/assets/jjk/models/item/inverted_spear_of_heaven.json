@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": { "layer0": "jjk:item/inverted_spear_of_heaven" }
+}

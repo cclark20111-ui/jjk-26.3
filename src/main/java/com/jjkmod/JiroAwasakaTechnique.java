@@ -64,6 +64,12 @@ public final class JiroAwasakaTechnique {
 		STORED_FORCE.remove(id);
 	}
 
+	static boolean preventLethalInvertedDamage(LivingEntity victim,
+			net.minecraft.world.damagesource.DamageSource source, float damage) {
+		return !(victim instanceof ServerPlayer player && isJiro(player) && !JJK.isTechniqueDisabled(player)
+				&& INVERSE_ACTIVE.containsKey(player.getUUID()) && invertDamage(damage) < damage);
+	}
+
 	static void afterDamage(LivingEntity victim, net.minecraft.world.damagesource.DamageSource source,
 			float baseDamage, float damageTaken, boolean blocked) {
 		if (blocked || damageTaken <= 0) return;

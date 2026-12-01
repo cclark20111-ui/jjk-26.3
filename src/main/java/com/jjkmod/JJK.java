@@ -57,9 +57,13 @@ public class JJK implements ModInitializer {
 	public static final CustomPacketPayload.Type<CooldownPayload> COOLDOWN_TYPE = type("ability_cooldown");
 	public static final CustomPacketPayload.Type<CursedEnergyPayload> CURSED_ENERGY_TYPE = type("cursed_energy");
 	public static final CustomPacketPayload.Type<MiracleStatePayload> MIRACLE_STATE_TYPE = type("miracle_state");
+	public static final int ABILITY_INPUT_CLICK = 0;
+	public static final int ABILITY_INPUT_PRESS = 1;
+	public static final int ABILITY_INPUT_RELEASE = 2;
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, UseAbilityPayload> USE_ABILITY_CODEC =
-			StreamCodec.of((buf, payload) -> buf.writeVarInt(payload.slot()), buf -> new UseAbilityPayload(buf.readVarInt()));
+			StreamCodec.of((buf, payload) -> { buf.writeVarInt(payload.slot()); buf.writeVarInt(payload.input()); },
+					buf -> new UseAbilityPayload(buf.readVarInt(), buf.readVarInt()));
 	public static final StreamCodec<RegistryFriendlyByteBuf, TechniqueStatePayload> TECHNIQUE_STATE_CODEC =
 			StreamCodec.of((buf, payload) -> buf.writeUtf(payload.techniqueId(), 64), buf -> new TechniqueStatePayload(buf.readUtf(64)));
 	public static final StreamCodec<RegistryFriendlyByteBuf, CooldownPayload> COOLDOWN_CODEC =
@@ -101,13 +105,16 @@ public class JJK implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		PayloadTypeRegistry.serverboundPlay().register(USE_ABILITY_TYPE, USE_ABILITY_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CursedTools.TOOL_ABILITY_TYPE, CursedTools.TOOL_ABILITY_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TECHNIQUE_STATE_TYPE, TECHNIQUE_STATE_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(COOLDOWN_TYPE, COOLDOWN_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CURSED_ENERGY_TYPE, CURSED_ENERGY_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MIRACLE_STATE_TYPE, MIRACLE_STATE_CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(USE_ABILITY_TYPE, (payload, context) ->
-				context.server().execute(() -> activateAbility(context.player(), payload.slot())));
+				context.server().execute(() -> handleAbilityInput(context.player(), payload)));
+		ServerPlayNetworking.registerGlobalReceiver(CursedTools.TOOL_ABILITY_TYPE, (payload, context) ->
+				context.server().execute(() -> CursedTools.activate(context.player())));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			migrateAndInitializePlayer(handler.player);
 			syncPlayerState(handler.player);
@@ -119,6 +126,7 @@ public class JJK implements ModInitializer {
 			JiroAwasakaTechnique.clear(handler.player);
 			IoriHazenokiTechnique.clear(handler.player);
 			RyuIshigoriTechnique.clear(handler.player);
+			CursedTools.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
 			ACTIVE_MODES.remove(playerId);
@@ -142,6 +150,7 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(JJK::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(IoriHazenokiTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(IoriHazenokiTechnique::preventBlastDeath);
+		ServerLivingEntityEvents.ALLOW_DEATH.register(JiroAwasakaTechnique::preventLethalInvertedDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applyHanaHitAbility);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JJK::applySneakAttack);
@@ -149,6 +158,8 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JiroAwasakaTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(IoriHazenokiTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(RyuIshigoriTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(CursedTools::afterDamage);
+		CursedTools.register();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("jjk")
@@ -418,6 +429,10 @@ public class JJK implements ModInitializer {
 			return false;
 		}
 		if (slot < 0 || slot >= 3 || slot >= technique.orElseThrow().abilities().size()) return false;
+		if (slot == 0 && technique.orElseThrow().id().equals(RyuIshigoriTechnique.TECHNIQUE.id())) {
+			RyuIshigoriTechnique.pressGraniteBlast(player);
+			return true;
+		}
 		Ability ability = technique.orElseThrow().abilities().get(slot);
 		String abilityId = ability.id().toString();
 		if (ability.repeatAction() != null && abilityId.equals(ACTIVE_MODES.get(player.getUUID()))) {
@@ -457,6 +472,23 @@ public class JJK implements ModInitializer {
 			ServerPlayNetworking.send(player, new CooldownPayload(slot, ability.cooldownTicks()));
 		}
 		return true;
+	}
+
+	private static void handleAbilityInput(ServerPlayer player, UseAbilityPayload payload) {
+		if (payload.slot() == 0 && currentTechnique(player)
+				.filter(technique -> technique.id().equals(RyuIshigoriTechnique.TECHNIQUE.id())).isPresent()) {
+			if (payload.input() == ABILITY_INPUT_PRESS) RyuIshigoriTechnique.pressGraniteBlast(player);
+			else if (payload.input() == ABILITY_INPUT_RELEASE) RyuIshigoriTechnique.releaseGraniteBlast(player);
+			return;
+		}
+		if (payload.input() == ABILITY_INPUT_CLICK) activateAbility(player, payload.slot());
+	}
+
+	static int cooldownRemaining(ServerPlayer player, Identifier abilityId) {
+		Map<String, Long> playerCooldowns = COOLDOWNS.get(player.getUUID());
+		if (playerCooldowns == null) return 0;
+		return (int) Math.max(0L, playerCooldowns.getOrDefault(abilityId.toString(), 0L)
+				- player.level().getServer().getTickCount());
 	}
 
 	static boolean isTechniqueDisabled(ServerPlayer player) {
@@ -505,11 +537,19 @@ public class JJK implements ModInitializer {
 	}
 
 	private static void suppressTechnique(ServerPlayer target, long durationMs) {
+		disableTechnique(target, durationMs, true);
+	}
+
+	static void disableTechnique(ServerPlayer target, long durationMs) {
+		disableTechnique(target, durationMs, false);
+	}
+
+	private static void disableTechnique(ServerPlayer target, long durationMs, boolean drainEnergy) {
 		long now = System.currentTimeMillis();
 		long until = Math.max(target.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS), now + durationMs);
 		target.setAttached(TECHNIQUE_DISABLED_UNTIL_MS, until);
 		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
-		setCursedEnergy(target, 0, maximum);
+		if (drainEnergy) setCursedEnergy(target, 0, maximum);
 
 		UUID targetId = target.getUUID();
 		SIMPLE_DOMAINS.remove(targetId);
@@ -548,16 +588,19 @@ public class JJK implements ModInitializer {
 		int hitCount = 0;
 		for (LivingEntity victim : targets) {
 			if (victim instanceof ServerPlayer player) suppressTechnique(player, 20_000L);
-			victim.hurtServer(level, caster.damageSources().source(ModDamageTypes.JACOBS_LADDER, caster, caster), 8.0f);
-			TechniqueVfx.jacobsLadderHit(level, victim.position());
-			if (victim.isAlive()) {
-				long tick = level.getServer().getTickCount();
-				JACOBS_LADDER_LIFTS.put(victim.getUUID(), new JacobsLadderLift(level, victim,
-						victim.getY() + 1.5, tick + 40L));
+			boolean damaged = victim.hurtServer(level,
+					caster.damageSources().source(ModDamageTypes.JACOBS_LADDER, caster, caster), 8.0f);
+			if (damaged) {
+				TechniqueVfx.jacobsLadderHit(level, victim.position());
+				if (victim.isAlive()) {
+					long tick = level.getServer().getTickCount();
+					JACOBS_LADDER_LIFTS.put(victim.getUUID(), new JacobsLadderLift(level, victim,
+							victim.getY() + 1.5, tick + 40L));
+				}
+				hitCount++;
 			}
-			hitCount++;
 		}
-		caster.sendSystemMessage(Component.literal("Jacob's Ladder struck " + hitCount + " entities."), true);
+		caster.sendSystemMessage(Component.literal("Jacob's Ladder damaged " + hitCount + " entities."), true);
 	}
 
 	private static double squareHorizontalDistance(Vec3 first, Vec3 second) {
@@ -932,7 +975,7 @@ public class JJK implements ModInitializer {
 
 	private record JacobsLadderLift(ServerLevel level, LivingEntity entity, double maximumY, long expiresAt) { }
 
-	public record UseAbilityPayload(int slot) implements CustomPacketPayload {
+	public record UseAbilityPayload(int slot, int input) implements CustomPacketPayload {
 		@Override public Type<? extends CustomPacketPayload> type() { return USE_ABILITY_TYPE; }
 	}
 	public record TechniqueStatePayload(String techniqueId) implements CustomPacketPayload {
