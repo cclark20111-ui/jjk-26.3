@@ -78,6 +78,10 @@ public final class TechniquePickerMenu extends ChestMenu {
 			case "jiro_awasaka" -> Items.COMPARATOR;
 			case "iori_hazenoki" -> Items.TNT;
 			case "ryu_ishigori" -> Items.BEACON;
+			case "maki_zenin" -> Items.NETHERITE_SWORD;
+			case "takuma_ino" -> Items.TRIDENT;
+			case "remi" -> Items.SPIDER_EYE;
+			case "utahime_iori" -> Items.AMETHYST_SHARD;
 			default -> technique.abilities().isEmpty() ? Items.ENCHANTED_BOOK : technique.abilities().getFirst().icon();
 		};
 	}

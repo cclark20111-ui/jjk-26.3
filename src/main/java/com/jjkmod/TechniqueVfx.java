@@ -159,6 +159,108 @@ public final class TechniqueVfx {
 		}
 	}
 
+	public static void makiDodge(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 0.9, 0.0);
+		player.level().sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y, center.z,
+				4, 0.35, 0.45, 0.35, 0.01);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
+				8, 0.35, 0.45, 0.35, 0.06);
+	}
+
+	public static void makiAirStep(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 0.15, 0.0);
+		player.level().sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z,
+				12, 0.3, 0.05, 0.3, 0.03);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
+				6, 0.25, 0.15, 0.25, 0.04);
+	}
+
+	public static void kaichiLaunch(ServerPlayer player) {
+		Vec3 start = player.getEyePosition().add(player.getLookAngle().normalize().scale(0.8));
+		player.level().sendParticles(ParticleTypes.ENCHANTED_HIT, start.x, start.y, start.z,
+				14, 0.18, 0.18, 0.18, 0.08);
+	}
+
+	public static void kaichiMissile(ServerLevel level, Vec3 position, Vec3 direction, int age, boolean empowered) {
+		Vec3 side = direction.cross(new Vec3(0.0, 1.0, 0.0));
+		if (side.lengthSqr() < 0.001) side = direction.cross(new Vec3(1.0, 0.0, 0.0));
+		side = side.normalize();
+		Vec3 up = direction.cross(side).normalize();
+		double radius = empowered ? 0.28 : 0.16;
+		double angle = age * 0.7;
+		Vec3 spiral = side.scale(Math.cos(angle) * radius).add(up.scale(Math.sin(angle) * radius));
+		Vec3 point = position.add(spiral);
+		level.sendParticles(empowered ? ParticleTypes.FLAME : ParticleTypes.ENCHANTED_HIT,
+				point.x, point.y, point.z, empowered ? 4 : 2, 0.025, 0.025, 0.025, 0.015);
+		level.sendParticles(ParticleTypes.BUBBLE, position.x, position.y, position.z,
+				2, 0.07, 0.07, 0.07, 0.01);
+	}
+
+	public static void reiki(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 0.9, 0.0);
+		player.level().sendParticles(ParticleTypes.BUBBLE, center.x, center.y, center.z,
+				24, 0.45, 0.65, 0.45, 0.04);
+		player.level().sendParticles(ParticleTypes.SPLASH, center.x, center.y, center.z,
+				12, 0.35, 0.55, 0.35, 0.02);
+	}
+
+	public static void hairScorpionActivation(ServerPlayer player) {
+		Vec3 start = player.getEyePosition();
+		Vec3 end = start.add(player.getLookAngle().normalize().scale(5.0));
+		ServerLevel level = player.level();
+		Vec3 line = end.subtract(start);
+		int steps = Math.max(1, (int) (line.length() / 0.25));
+		for (int i = 0; i <= steps; i++) {
+			Vec3 point = start.add(line.scale((double) i / steps));
+			level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z,
+					2, 0.025, 0.025, 0.025, 0.01);
+			if (i % 3 == 0) level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
+					point.x, point.y, point.z, 1, 0.015, 0.015, 0.015, 0.0);
+		}
+		level.sendParticles(ParticleTypes.SWEEP_ATTACK, end.x, end.y, end.z, 1, 0, 0, 0, 0);
+	}
+
+	public static void hairSweepActivation(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		for (int i = 0; i < 32; i++) {
+			double angle = Math.PI * 2.0 * i / 32.0;
+			double x = center.x + Math.cos(angle) * 2.5;
+			double z = center.z + Math.sin(angle) * 2.5;
+			level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, center.y + 0.9, z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, center.x, center.y + 1.0, center.z,
+				18, 1.2, 0.5, 1.2, 0.01);
+	}
+
+	public static void ritualCharge(ServerPlayer player, boolean amplified) {
+		ServerLevel level = player.level();
+		Vec3 center = player.position();
+		level.sendParticles(amplified ? ParticleTypes.ENCHANT : ParticleTypes.NOTE,
+				center.x, center.y + 1.0, center.z, 12, 0.35, 0.65, 0.35, 0.03);
+		double radius = amplified ? 1.8 : 1.2;
+		for (int i = 0; i < 16; i++) {
+			double angle = Math.PI * 2.0 * i / 16.0;
+			double x = center.x + Math.cos(angle) * radius;
+			double z = center.z + Math.sin(angle) * radius;
+			level.sendParticles(ParticleTypes.END_ROD, x, center.y + 0.08, z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void forbiddenRitualArea(ServerLevel level, Vec3 center, double radius, boolean amplified) {
+		int points = 64;
+		for (int i = 0; i < points; i++) {
+			double angle = Math.PI * 2.0 * i / points;
+			double x = center.x + Math.cos(angle) * radius;
+			double z = center.z + Math.sin(angle) * radius;
+			level.sendParticles(amplified ? ParticleTypes.END_ROD : ParticleTypes.ENCHANT,
+					x, center.y + 0.08, z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(amplified ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.NOTE,
+				center.x, center.y + 0.3, center.z, amplified ? 12 : 8,
+				radius * 0.25, 0.15, radius * 0.25, 0.02);
+	}
+
 	public static void projectileDeflected(ServerLevel level, Vec3 position) {
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, position.x, position.y, position.z,
 				8, 0.12, 0.12, 0.12, 0.04);

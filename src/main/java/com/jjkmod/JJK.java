@@ -123,6 +123,9 @@ public class JJK implements ModInitializer {
 			JiroAwasakaTechnique.clear(handler.player);
 			IoriHazenokiTechnique.clear(handler.player);
 			RyuIshigoriTechnique.clear(handler.player);
+			MakiZeninTechnique.clear(handler.player);
+			InoTakumaTechnique.clear(handler.player);
+			UtahimeIoriTechnique.disconnect(handler.player);
 			DragonBoneKatana.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
@@ -146,6 +149,9 @@ public class JJK implements ModInitializer {
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(JJK::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(IoriHazenokiTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(MakiZeninTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(InoTakumaTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(RemiTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(IoriHazenokiTechnique::preventBlastDeath);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JiroAwasakaTechnique::preventLethalInvertedDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
@@ -155,6 +161,8 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(JiroAwasakaTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(IoriHazenokiTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(RyuIshigoriTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(InoTakumaTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(UtahimeIoriTechnique::afterDamage);
 		DragonBoneKatana.register();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
@@ -211,6 +219,7 @@ public class JJK implements ModInitializer {
 
 	private static void tickServer(MinecraftServer server) {
 		long tick = server.getTickCount();
+		UtahimeIoriTechnique.tickServer(server, tick);
 		COOLDOWNS.values().forEach(cooldowns -> cooldowns.entrySet().removeIf(entry -> entry.getValue() <= tick));
 		COOLDOWNS.entrySet().removeIf(entry -> entry.getValue().isEmpty());
 		ACTIVE_MODES.entrySet().removeIf(entry -> {
@@ -252,6 +261,10 @@ public class JJK implements ModInitializer {
 				if (MASS_TREATMENTS.containsKey(player.getUUID())) ShokoIeiriTechnique.tickMassTreatment(player);
 			} else if (technique.orElseThrow().id().equals(IoriHazenokiTechnique.TECHNIQUE.id())) {
 				IoriHazenokiTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(InoTakumaTechnique.TECHNIQUE.id())) {
+				InoTakumaTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(UtahimeIoriTechnique.TECHNIQUE.id())) {
+				UtahimeIoriTechnique.clear(player);
 			}
 		}
 
@@ -266,12 +279,16 @@ public class JJK implements ModInitializer {
 		}
 		tickThrownSwords(server, tick);
 		tickJacobsLadderLifts(tick);
+		InoTakumaTechnique.tickMissiles(server);
 	}
 
 	private static void regenerateCursedEnergy(ServerPlayer player, Technique technique) {
-		if (isTechniqueDisabled(player)) return;
+		if (isTechniqueDisabled(player) || InoTakumaTechnique.shouldSuspendRegeneration(player)) return;
 		int current = player.getAttachedOrCreate(CURSED_ENERGY);
-		if (current < technique.maxCursedEnergy()) setCursedEnergy(player, current + 1, technique.maxCursedEnergy());
+		if (current < technique.maxCursedEnergy()) {
+			int amount = 1 + UtahimeIoriTechnique.extraRegeneration(player);
+			setCursedEnergy(player, current + amount, technique.maxCursedEnergy());
+		}
 	}
 
 	static boolean isHaruta(ServerPlayer player) {
@@ -400,6 +417,9 @@ public class JJK implements ModInitializer {
 		JiroAwasakaTechnique.clear(player);
 		IoriHazenokiTechnique.clear(player);
 		RyuIshigoriTechnique.clear(player);
+		MakiZeninTechnique.clear(player);
+		InoTakumaTechnique.clear(player);
+		UtahimeIoriTechnique.clear(player);
 		player.setAttached(CURSED_ENERGY, isTechniqueDisabled(player) ? 0 : technique.orElseThrow().maxCursedEnergy());
 		SIMPLE_DOMAINS.remove(player.getUUID());
 		MASS_TREATMENTS.remove(player.getUUID());
@@ -544,6 +564,9 @@ public class JJK implements ModInitializer {
 		long now = System.currentTimeMillis();
 		long until = Math.max(target.getAttachedOrCreate(TECHNIQUE_DISABLED_UNTIL_MS), now + durationMs);
 		target.setAttached(TECHNIQUE_DISABLED_UNTIL_MS, until);
+		MakiZeninTechnique.clear(target);
+		InoTakumaTechnique.clear(target);
+		UtahimeIoriTechnique.clear(target);
 		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
 		if (drainEnergy) setCursedEnergy(target, 0, maximum);
 
