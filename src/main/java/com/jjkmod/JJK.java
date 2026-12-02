@@ -133,6 +133,9 @@ public class JJK implements ModInitializer {
 			HiromiHigurumaTechnique.disconnect(handler.player);
 			TogeInumakiTechnique.clear(handler.player);
 			MegumiFushiguroTechnique.clear(handler.player);
+			NaoyaZeninTechnique.clear(handler.player);
+			ChosoTechnique.clear(handler.player);
+			MahitoTechnique.clear(handler.player);
 			DragonBoneKatana.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
@@ -166,6 +169,9 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(TojiFushiguroTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(HajimeKashimoTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(TogeInumakiTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(NaoyaZeninTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(ChosoTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(MahitoTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(IoriHazenokiTechnique::preventBlastDeath);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JiroAwasakaTechnique::preventLethalInvertedDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
@@ -181,9 +187,18 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(HajimeKashimoTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(HiromiHigurumaTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(TogeInumakiTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(NaoyaZeninTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(MahitoTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DEATH.register(HajimeKashimoTechnique::afterDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(HiromiHigurumaTechnique::afterDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(TogeInumakiTechnique::afterDeath);
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof ServerPlayer player) {
+				NaoyaZeninTechnique.clear(player);
+				ChosoTechnique.clear(player);
+				MahitoTechnique.clear(player);
+			}
+		});
 		IoriHazenokiTechnique.register();
 		DragonBoneKatana.register();
 		TojiFushiguroTechnique.register();
@@ -203,6 +218,9 @@ public class JJK implements ModInitializer {
 									IoriHazenokiTechnique.clear(player);
 									RyuIshigoriTechnique.clear(player);
 									MegumiFushiguroTechnique.clear(player);
+									NaoyaZeninTechnique.clear(player);
+									ChosoTechnique.clear(player);
+									MahitoTechnique.clear(player);
 									SIMPLE_DOMAINS.remove(player.getUUID());
 									MASS_TREATMENTS.remove(player.getUUID());
 									ACTIVE_MODES.remove(player.getUUID());
@@ -246,6 +264,9 @@ public class JJK implements ModInitializer {
 		long tick = server.getTickCount();
 		TogeInumakiTechnique.tickServer(server, tick);
 		MegumiFushiguroTechnique.tickServer(server, tick);
+		NaoyaZeninTechnique.tickServer(server, tick);
+		ChosoTechnique.tickServer(server, tick);
+		MahitoTechnique.tickServer(server, tick);
 		HiromiHigurumaTechnique.tickServer(server, tick);
 		TojiFushiguroTechnique.tickServer(server, tick);
 		UtahimeIoriTechnique.tickServer(server, tick);
@@ -350,7 +371,6 @@ public class JJK implements ModInitializer {
 			MIRACLE_PENDING.remove(playerId);
 			return;
 		}
-
 		Long claimAt = MIRACLE_PENDING.get(playerId);
 		if (claimAt == null) {
 			if (player.getHealth() < 4.0f) MIRACLE_PENDING.put(playerId, (long) tick + 200L);
@@ -458,6 +478,7 @@ public class JJK implements ModInitializer {
 		}
 		player.setAttached(TECHNIQUE, techniqueId.toString());
 		MegumiFushiguroTechnique.clear(player);
+		MahitoTechnique.clear(player);
 		RantaZeninTechnique.clear(player);
 		JiroAwasakaTechnique.clear(player);
 		IoriHazenokiTechnique.clear(player);
@@ -499,6 +520,12 @@ public class JJK implements ModInitializer {
 		if (slot == 0 && technique.orElseThrow().id().equals(RyuIshigoriTechnique.TECHNIQUE.id())) {
 			RyuIshigoriTechnique.pressGraniteBlast(player);
 			return true;
+		}
+		if (slot == 1 && technique.orElseThrow().id().equals(ChosoTechnique.TECHNIQUE.id())) {
+			return ChosoTechnique.activateSupernova(player);
+		}
+		if (slot == 1 && technique.orElseThrow().id().equals(MahitoTechnique.TECHNIQUE.id())) {
+			return MahitoTechnique.selfTransfiguration(player);
 		}
 		if (slot == 1 && technique.orElseThrow().id().equals(MegumiFushiguroTechnique.TECHNIQUE.id())) {
 			return MegumiFushiguroTechnique.summonSelected(player);
@@ -557,6 +584,12 @@ public class JJK implements ModInitializer {
 				.filter(technique -> technique.id().equals(RyuIshigoriTechnique.TECHNIQUE.id())).isPresent()) {
 			if (payload.input() == ABILITY_INPUT_PRESS) RyuIshigoriTechnique.pressGraniteBlast(player);
 			else if (payload.input() == ABILITY_INPUT_RELEASE) RyuIshigoriTechnique.releaseGraniteBlast(player);
+			return;
+		}
+		if (payload.slot() == 0 && currentTechnique(player)
+				.filter(technique -> technique.id().equals(ChosoTechnique.TECHNIQUE.id())).isPresent()) {
+			if (payload.input() == ABILITY_INPUT_PRESS) ChosoTechnique.pressPiercingBlood(player);
+			else if (payload.input() == ABILITY_INPUT_RELEASE) ChosoTechnique.releasePiercingBlood(player);
 			return;
 		}
 		if (payload.input() == ABILITY_INPUT_CLICK) activateAbility(player, payload.slot());
@@ -650,6 +683,9 @@ public class JJK implements ModInitializer {
 		HiromiHigurumaTechnique.clear(target);
 		TogeInumakiTechnique.clear(target);
 		MegumiFushiguroTechnique.clear(target);
+		NaoyaZeninTechnique.clear(target);
+		ChosoTechnique.clear(target);
+		MahitoTechnique.clear(target);
 		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
 		if (drainEnergy) setCursedEnergy(target, 0, maximum);
 

@@ -59,6 +59,10 @@ public final class AbilityHotbarHud {
 		return TechniqueRegistry.RYU_ISHIGORI.id().toString().equals(techniqueId);
 	}
 
+	public static boolean isChosoTechnique() {
+		return TechniqueRegistry.CHOSO.id().toString().equals(techniqueId);
+	}
+
 	public static boolean isGojoTechnique() {
 		return TechniqueRegistry.SATORU_GOJO.id().toString().equals(techniqueId);
 	}

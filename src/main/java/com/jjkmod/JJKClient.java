@@ -53,8 +53,9 @@ public final class JJKClient implements ClientModInitializer {
 			tickEnhancedPerception(client);
 			for (int slot = 0; slot < USE_ABILITIES.length; slot++) {
 				boolean down = USE_ABILITIES[slot].isDown();
-				boolean ryuChargeKey = slot == 0 && AbilityHotbarHud.isRyuTechnique();
-				if (ryuChargeKey) {
+				boolean chargeKey = slot == 0
+						&& (AbilityHotbarHud.isRyuTechnique() || AbilityHotbarHud.isChosoTechnique());
+				if (chargeKey) {
 					if (down && !WAS_DOWN[slot] && client.gui.screen() == null) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_PRESS);
 					if (!down && WAS_DOWN[slot]) sendAbilityInput(client, slot, JJK.ABILITY_INPUT_RELEASE);
 					while (USE_ABILITIES[slot].consumeClick()) { }

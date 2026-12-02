@@ -76,6 +76,54 @@ public final class TechniqueVfx {
 				6, 0.16, 0.16, 0.16, 0.03);
 	}
 
+	public static void naoyaProjection(ServerPlayer player) {
+		Vec3 center = player.position();
+		player.level().sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y + 1.0, center.z,
+				4, 0.35, 0.45, 0.35, 0.01);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y + 1.0, center.z,
+				10, 0.5, 0.6, 0.5, 0.1);
+	}
+
+	public static void naoyaFrameFreeze(ServerPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		player.level().sendParticles(ParticleTypes.END_ROD, eye.x, eye.y, eye.z,
+				10, 0.25, 0.25, 0.25, 0.03);
+	}
+
+	public static void naoyaFrameFrozen(LivingEntity target) {
+		Vec3 center = target.getBoundingBox().getCenter();
+		((ServerLevel) target.level()).sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z,
+				16, 0.45, 0.7, 0.45, 0.01);
+	}
+
+	public static void chosoCharge(ServerPlayer player) {
+		Vec3 center = player.getEyePosition().add(player.getLookAngle().normalize().scale(0.7));
+		player.level().sendParticles(ParticleTypes.DRIPPING_DRIPSTONE_WATER, center.x, center.y, center.z,
+				8, 0.12, 0.12, 0.12, 0.02);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
+				6, 0.1, 0.1, 0.1, 0.03);
+	}
+
+	public static void mahitoTransfiguration(ServerPlayer player) {
+		Vec3 center = player.position();
+		player.level().sendParticles(ParticleTypes.SOUL, center.x, center.y + 1.0, center.z,
+				18, 0.35, 0.65, 0.35, 0.08);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y + 1.0, center.z,
+				10, 0.3, 0.5, 0.3, 0.06);
+	}
+
+	public static void piercingBlood(ServerLevel level, Vec3 start, Vec3 end) {
+		Vec3 line = end.subtract(start);
+		int steps = Math.max(1, (int) (line.length() / 0.35));
+		for (int index = 0; index <= steps; index++) {
+			Vec3 point = start.add(line.scale((double) index / steps));
+			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, point.x, point.y, point.z,
+					2, 0.03, 0.03, 0.03, 0.01);
+			if (index % 2 == 0) level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z,
+					1, 0.02, 0.02, 0.02, 0.01);
+		}
+	}
+
 	public static void graniteBlast(ServerLevel level, Vec3 start, Vec3 end) {
 		Vec3 beam = end.subtract(start);
 		int steps = Math.max(1, (int) (beam.length() / 0.45));
