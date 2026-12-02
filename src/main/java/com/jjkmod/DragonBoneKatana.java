@@ -48,7 +48,10 @@ public final class DragonBoneKatana {
 		CreativeModeTab tab = CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
 				.title(Component.translatable("itemGroup.jjk.main"))
 				.icon(() -> new ItemStack(ITEM))
-				.displayItems((parameters, entries) -> entries.accept(ITEM))
+				.displayItems((parameters, entries) -> {
+					entries.accept(ITEM);
+					entries.accept(TogeInumakiTechnique.THROAT_MEDICINE);
+				})
 				.alignedRight()
 				.build();
 		net.minecraft.core.Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, JJK.id("main"), tab);

@@ -126,6 +126,12 @@ public class JJK implements ModInitializer {
 			MakiZeninTechnique.clear(handler.player);
 			InoTakumaTechnique.clear(handler.player);
 			UtahimeIoriTechnique.disconnect(handler.player);
+			AoiTodoTechnique.clear(handler.player);
+			SatoruGojoTechnique.clear(handler.player);
+			TojiFushiguroTechnique.clear(handler.player);
+			HajimeKashimoTechnique.clear(handler.player);
+			HiromiHigurumaTechnique.disconnect(handler.player);
+			TogeInumakiTechnique.clear(handler.player);
 			DragonBoneKatana.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
@@ -140,6 +146,7 @@ public class JJK implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(JJK::tickServer);
 		ServerTickEvents.START_LEVEL_TICK.register(JJK::deflectProjectiles);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			HiromiHigurumaTechnique.serverStopping(server);
 			for (UUID playerId : List.copyOf(THROWN_SWORDS.keySet())) {
 				ServerPlayer player = server.getPlayerList().getPlayer(playerId);
 				if (player != null) returnThrownSword(player);
@@ -152,6 +159,11 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(MakiZeninTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(InoTakumaTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(RemiTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(AoiTodoTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(SatoruGojoTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(TojiFushiguroTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(HajimeKashimoTechnique::allowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(TogeInumakiTechnique::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(IoriHazenokiTechnique::preventBlastDeath);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JiroAwasakaTechnique::preventLethalInvertedDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(JJK::preventMiracleDeath);
@@ -163,7 +175,17 @@ public class JJK implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(RyuIshigoriTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(InoTakumaTechnique::afterDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(UtahimeIoriTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(SatoruGojoTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(HajimeKashimoTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(HiromiHigurumaTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(TogeInumakiTechnique::afterDamage);
+		ServerLivingEntityEvents.AFTER_DEATH.register(HajimeKashimoTechnique::afterDeath);
+		ServerLivingEntityEvents.AFTER_DEATH.register(HiromiHigurumaTechnique::afterDeath);
+		ServerLivingEntityEvents.AFTER_DEATH.register(TogeInumakiTechnique::afterDeath);
+		IoriHazenokiTechnique.register();
 		DragonBoneKatana.register();
+		TojiFushiguroTechnique.register();
+		TogeInumakiTechnique.register();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("jjk")
@@ -219,6 +241,9 @@ public class JJK implements ModInitializer {
 
 	private static void tickServer(MinecraftServer server) {
 		long tick = server.getTickCount();
+		TogeInumakiTechnique.tickServer(server, tick);
+		HiromiHigurumaTechnique.tickServer(server, tick);
+		TojiFushiguroTechnique.tickServer(server, tick);
 		UtahimeIoriTechnique.tickServer(server, tick);
 		COOLDOWNS.values().forEach(cooldowns -> cooldowns.entrySet().removeIf(entry -> entry.getValue() <= tick));
 		COOLDOWNS.entrySet().removeIf(entry -> entry.getValue().isEmpty());
@@ -265,6 +290,18 @@ public class JJK implements ModInitializer {
 				InoTakumaTechnique.clear(player);
 			} else if (technique.orElseThrow().id().equals(UtahimeIoriTechnique.TECHNIQUE.id())) {
 				UtahimeIoriTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(AoiTodoTechnique.TECHNIQUE.id())) {
+				AoiTodoTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(SatoruGojoTechnique.TECHNIQUE.id())) {
+				SatoruGojoTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(TojiFushiguroTechnique.TECHNIQUE.id())) {
+				TojiFushiguroTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(HajimeKashimoTechnique.TECHNIQUE.id())) {
+				HajimeKashimoTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(HiromiHigurumaTechnique.TECHNIQUE.id())) {
+				HiromiHigurumaTechnique.clear(player);
+			} else if (technique.orElseThrow().id().equals(TogeInumakiTechnique.TECHNIQUE.id())) {
+				TogeInumakiTechnique.clear(player);
 			}
 		}
 
@@ -280,10 +317,13 @@ public class JJK implements ModInitializer {
 		tickThrownSwords(server, tick);
 		tickJacobsLadderLifts(tick);
 		InoTakumaTechnique.tickMissiles(server);
+		IoriHazenokiTechnique.tickThrownSnowballs(server);
+		SatoruGojoTechnique.tickServer(server);
 	}
 
 	private static void regenerateCursedEnergy(ServerPlayer player, Technique technique) {
-		if (isTechniqueDisabled(player) || InoTakumaTechnique.shouldSuspendRegeneration(player)) return;
+		if (isTechniqueDisabled(player) || InoTakumaTechnique.shouldSuspendRegeneration(player)
+				|| technique.id().equals(SatoruGojoTechnique.TECHNIQUE.id())) return;
 		int current = player.getAttachedOrCreate(CURSED_ENERGY);
 		if (current < technique.maxCursedEnergy()) {
 			int amount = 1 + UtahimeIoriTechnique.extraRegeneration(player);
@@ -420,6 +460,12 @@ public class JJK implements ModInitializer {
 		MakiZeninTechnique.clear(player);
 		InoTakumaTechnique.clear(player);
 		UtahimeIoriTechnique.clear(player);
+		AoiTodoTechnique.clear(player);
+		SatoruGojoTechnique.clear(player);
+		TojiFushiguroTechnique.clear(player);
+		HajimeKashimoTechnique.clear(player);
+		HiromiHigurumaTechnique.clear(player);
+		TogeInumakiTechnique.clear(player);
 		player.setAttached(CURSED_ENERGY, isTechniqueDisabled(player) ? 0 : technique.orElseThrow().maxCursedEnergy());
 		SIMPLE_DOMAINS.remove(player.getUUID());
 		MASS_TREATMENTS.remove(player.getUUID());
@@ -449,6 +495,11 @@ public class JJK implements ModInitializer {
 			RyuIshigoriTechnique.pressGraniteBlast(player);
 			return true;
 		}
+		if (technique.orElseThrow().id().equals(SatoruGojoTechnique.TECHNIQUE.id())
+				&& slot == 0 && SatoruGojoTechnique.isBlueActive(player)) {
+			SatoruGojoTechnique.cancelBlue(player);
+			return true;
+		}
 		Ability ability = technique.orElseThrow().abilities().get(slot);
 		String abilityId = ability.id().toString();
 		if (ability.repeatAction() != null && abilityId.equals(ACTIVE_MODES.get(player.getUUID()))) {
@@ -472,15 +523,18 @@ public class JJK implements ModInitializer {
 		}
 
 		int currentEnergy = player.getAttachedOrCreate(CURSED_ENERGY);
-		if (currentEnergy < ability.cursedEnergyCost()) {
-			player.sendSystemMessage(Component.literal("Not enough CE: need " + ability.cursedEnergyCost()
-					+ ", you have " + currentEnergy + "."), true);
+		if (!TogeInumakiTechnique.checkAbilityUse(player, currentEnergy, ability.cursedEnergyCost())) return false;
+		int abilityCost = ability.cursedEnergyCost() + TogeInumakiTechnique.abilitySurcharge(player);
+		if (currentEnergy < abilityCost) {
+			player.sendSystemMessage(Component.literal("Not enough CE: need " + abilityCost
+					+ " including throat soreness, you have " + currentEnergy + "."), true);
 			return false;
 		}
 
 		playerCooldowns.remove(abilityId);
 		ability.action().accept(player);
-		setCursedEnergy(player, currentEnergy - ability.cursedEnergyCost(), technique.orElseThrow().maxCursedEnergy());
+		setCursedEnergy(player, currentEnergy - abilityCost, technique.orElseThrow().maxCursedEnergy());
+		TogeInumakiTechnique.onAbilityUsed(player);
 		if (ability.repeatAction() != null) ACTIVE_MODES.put(player.getUUID(), abilityId);
 		ability.visualEffect().accept(player);
 		if (ability.cooldownTicks() > 0) {
@@ -521,6 +575,20 @@ public class JJK implements ModInitializer {
 		COOLDOWNS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>())
 				.put(abilityId.toString(), now + durationTicks);
 		ServerPlayNetworking.send(player, new CooldownPayload(slot, durationTicks));
+	}
+
+	static void reduceCooldown(ServerPlayer player, Identifier abilityId, int slot, int ticks) {
+		if (ticks <= 0) return;
+		Map<String, Long> playerCooldowns = COOLDOWNS.get(player.getUUID());
+		if (playerCooldowns == null) return;
+		String key = abilityId.toString();
+		Long expiresAt = playerCooldowns.get(key);
+		if (expiresAt == null) return;
+		long now = player.level().getServer().getTickCount();
+		long remaining = Math.max(0L, expiresAt - now - ticks);
+		if (remaining == 0L) playerCooldowns.remove(key);
+		else playerCooldowns.put(key, now + remaining);
+		ServerPlayNetworking.send(player, new CooldownPayload(slot, (int) remaining));
 	}
 
 	static void armHanaAbility(ServerPlayer player, Identifier abilityId) {
@@ -567,6 +635,12 @@ public class JJK implements ModInitializer {
 		MakiZeninTechnique.clear(target);
 		InoTakumaTechnique.clear(target);
 		UtahimeIoriTechnique.clear(target);
+		AoiTodoTechnique.clear(target);
+		SatoruGojoTechnique.clear(target);
+		TojiFushiguroTechnique.clear(target);
+		HajimeKashimoTechnique.clear(target);
+		HiromiHigurumaTechnique.clear(target);
+		TogeInumakiTechnique.clear(target);
 		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
 		if (drainEnergy) setCursedEnergy(target, 0, maximum);
 

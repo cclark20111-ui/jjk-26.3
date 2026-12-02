@@ -19,8 +19,15 @@ public final class TechniqueRegistry {
 	public static final Technique TAKUMA_INO = InoTakumaTechnique.TECHNIQUE;
 	public static final Technique REMI = RemiTechnique.TECHNIQUE;
 	public static final Technique UTAHIME_IORI = UtahimeIoriTechnique.TECHNIQUE;
+	public static final Technique AOI_TODO = AoiTodoTechnique.TECHNIQUE;
+	public static final Technique SATORU_GOJO = SatoruGojoTechnique.TECHNIQUE;
+	public static final Technique TOJI_FUSHIGURO = TojiFushiguroTechnique.TECHNIQUE;
+	public static final Technique HAJIME_KASHIMO = HajimeKashimoTechnique.TECHNIQUE;
+	public static final Technique HIROMI_HIGURUMA = HiromiHigurumaTechnique.TECHNIQUE;
+	public static final Technique TOGE_INUMAKI = TogeInumakiTechnique.TECHNIQUE;
 	private static final List<Technique> TECHNIQUES = List.of(KASUMI_MIWA, SHOKO_IEIRI, HARUTA_SHIGEMO, HANA_KURUSU,
-			RANTA_ZENIN, JIRO_AWASAKA, IORI_HAZENOKI, RYU_ISHIGORI, MAKI_ZENIN, TAKUMA_INO, REMI, UTAHIME_IORI);
+			RANTA_ZENIN, JIRO_AWASAKA, IORI_HAZENOKI, RYU_ISHIGORI, MAKI_ZENIN, TAKUMA_INO, REMI, UTAHIME_IORI,
+			AOI_TODO, SATORU_GOJO, TOJI_FUSHIGURO, HAJIME_KASHIMO, HIROMI_HIGURUMA, TOGE_INUMAKI);
 
 	private TechniqueRegistry() { }
 	public static List<Technique> all() { return TECHNIQUES; }

@@ -56,14 +56,14 @@ public final class RemiTechnique {
 
 	private static LivingEntity findTarget(ServerPlayer player) {
 		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getLookAngle().normalize();
+		Vec3 end = eye.add(player.getLookAngle().normalize().scale(ATTACK_RANGE));
 		return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(ATTACK_RANGE),
 				entity -> entity != player && entity.isAlive()
-						&& entity.position().subtract(eye).lengthSqr() <= ATTACK_RANGE * ATTACK_RANGE
-						&& entity.position().subtract(eye).normalize().dot(look) > 0.96
+						&& entity.getBoundingBox().inflate(0.35).clip(eye, end).isPresent()
 						&& player.hasLineOfSight(entity))
 				.stream().min((first, second) -> Double.compare(
-						first.position().distanceToSqr(eye), second.position().distanceToSqr(eye))).orElse(null);
+						first.getBoundingBox().getCenter().distanceToSqr(eye),
+						second.getBoundingBox().getCenter().distanceToSqr(eye))).orElse(null);
 	}
 
 	private static void hairSweep(ServerPlayer player) {

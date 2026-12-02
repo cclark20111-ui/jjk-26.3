@@ -55,9 +55,19 @@ public final class TechniqueVfx {
 		level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 0.5, center.z, 1,
 				0, 0, 0, 0);
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 0.5, center.z,
-				24, 1.1, 0.7, 1.1, 0.08);
+				40, 1.7, 1.0, 1.7, 0.12);
 		level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.3, center.z,
-				18, 1.0, 0.5, 1.0, 0.04);
+				32, 1.5, 0.8, 1.5, 0.07);
+		level.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.4, center.z,
+				36, 1.4, 0.65, 1.4, 0.1);
+	}
+
+	public static void hazenokiSnowballCreated(ServerPlayer player) {
+		Vec3 hand = player.getEyePosition().add(player.getLookAngle().normalize().scale(0.45));
+		player.level().sendParticles(ParticleTypes.FLAME, hand.x, hand.y, hand.z,
+				8, 0.12, 0.12, 0.12, 0.02);
+		player.level().sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z,
+				8, 0.15, 0.15, 0.15, 0.03);
 	}
 
 	public static void graniteCharge(ServerPlayer player) {
@@ -259,6 +269,151 @@ public final class TechniqueVfx {
 		level.sendParticles(amplified ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.NOTE,
 				center.x, center.y + 0.3, center.z, amplified ? 12 : 8,
 				radius * 0.25, 0.15, radius * 0.25, 0.02);
+	}
+
+	public static void boogieWoogie(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 1.0, player.getZ(),
+				16, 0.35, 0.55, 0.35, 0.08);
+		player.level().sendParticles(ParticleTypes.NOTE, player.getX(), player.getY() + 1.0, player.getZ(),
+				8, 0.3, 0.5, 0.3, 0.02);
+	}
+
+	public static void remoteSwap(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.NOTE, player.getX(), player.getY() + 1.0, player.getZ(),
+				10, 0.3, 0.45, 0.3, 0.02);
+	}
+
+	public static void brotherlyBond(ServerPlayer player, double radius) {
+		for (int i = 0; i < 24; i++) {
+			double angle = Math.PI * 2.0 * i / 24.0;
+			double x = player.getX() + Math.cos(angle) * radius;
+			double z = player.getZ() + Math.sin(angle) * radius;
+			player.level().sendParticles(ParticleTypes.NOTE, x, player.getY() + 0.08, z,
+					1, 0, 0, 0, 0);
+		}
+	}
+
+	public static void swapImpact(net.minecraft.server.level.ServerLevel level, Vec3 position) {
+		level.sendParticles(ParticleTypes.CRIT, position.x, position.y + 0.9, position.z,
+				16, 0.25, 0.45, 0.25, 0.06);
+		level.sendParticles(ParticleTypes.NOTE, position.x, position.y + 1.0, position.z,
+				10, 0.2, 0.35, 0.2, 0.03);
+	}
+
+	public static void infinityBlock(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(),
+				8, 0.4, 0.5, 0.4, 0.015);
+	}
+
+	public static void blueActivation(ServerPlayer player) {
+		blueOrb((ServerLevel) player.level(),
+				player.getEyePosition().add(player.getLookAngle().scale(3.0)), player.level().getGameTime());
+	}
+
+	public static void blueOrb(ServerLevel level, Vec3 center, long tick) {
+		for (int i = 0; i < 16; i++) {
+			double angle = Math.PI * 2.0 * i / 16.0 + tick * 0.12;
+			double y = Math.sin(angle * 2.0) * 0.55;
+			double radius = 0.65 + Math.cos(angle * 3.0) * 0.12;
+			double x = center.x + Math.cos(angle) * radius;
+			double z = center.z + Math.sin(angle) * radius;
+			level.sendParticles(ParticleTypes.ENCHANT, x, center.y + y, z, 2,
+					0.04, 0.04, 0.04, 0.01);
+			level.sendParticles(ParticleTypes.END_ROD, x, center.y + y, z, 1, 0.01, 0.01, 0.01, 0.0);
+		}
+	}
+
+	public static void redActivation(ServerPlayer player) {
+		player.level().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.2, player.getZ(),
+				12, 0.3, 0.45, 0.3, 0.04);
+	}
+
+	public static void redOrb(ServerLevel level, Vec3 center) {
+		level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 6,
+				0.12, 0.12, 0.12, 0.02);
+		level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, center.x, center.y, center.z,
+				2, 0.04, 0.04, 0.04, 0.01);
+	}
+
+	public static void tojiFlashStep(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 0.9, 0.0);
+		player.level().sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z,
+				18, 0.3, 0.5, 0.3, 0.06);
+		player.level().sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y, center.z,
+				8, 0.2, 0.35, 0.2, 0.01);
+	}
+
+	public static void tojiLimitBreaker(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 1.0, 0.0);
+		player.level().sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
+				24, 0.5, 0.75, 0.5, 0.08);
+		player.level().sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z,
+				14, 0.35, 0.55, 0.35, 0.03);
+	}
+
+	public static void tojiCurseWrap(ServerPlayer player, long tick) {
+		double angle = tick * 0.18;
+		for (int point = 0; point < 4; point++) {
+			double orbit = angle + Math.PI * 2.0 * point / 4.0;
+			double x = player.getX() + Math.cos(orbit) * 0.48;
+			double z = player.getZ() + Math.sin(orbit) * 0.48;
+			double y = player.getY() + 0.35 + ((point + (int) (tick / 10L)) % 4) * 0.48;
+			player.level().sendParticles(ParticleTypes.SMOKE, x, y, z, 1, 0.015, 0.02, 0.015, 0.005);
+		}
+	}
+
+	public static void tojiAfterimage(ServerLevel level, Vec3 start, Vec3 end, long tick) {
+		Vec3 line = end.subtract(start);
+		for (int point = 0; point <= 8; point += 2) {
+			Vec3 position = start.add(line.scale(point / 8.0)).add(0.0, 0.9, 0.0);
+			level.sendParticles(ParticleTypes.CLOUD, position.x, position.y, position.z,
+					2, 0.08, 0.25, 0.08, 0.01);
+			if ((tick & 1L) == 0L) {
+				level.sendParticles(ParticleTypes.SWEEP_ATTACK, position.x, position.y, position.z,
+						1, 0, 0, 0, 0);
+			}
+		}
+	}
+
+	public static void kashimoElectricity(ServerPlayer player) {
+		Vec3 center = player.position().add(0.0, 1.0, 0.0);
+		player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z,
+				24, 0.45, 0.65, 0.45, 0.08);
+		player.level().sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z,
+				10, 0.25, 0.4, 0.25, 0.04);
+	}
+
+	public static void kashimoShock(ServerLevel level, Vec3 position) {
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, position.x, position.y + 0.8, position.z,
+				18, 0.35, 0.55, 0.35, 0.12);
+		level.sendParticles(ParticleTypes.FLAME, position.x, position.y + 0.7, position.z,
+				8, 0.2, 0.3, 0.2, 0.03);
+	}
+
+	public static void higurumaConfiscation(ServerLevel level, Vec3 position) {
+		level.sendParticles(ParticleTypes.END_ROD, position.x, position.y + 1.0, position.z,
+				14, 0.3, 0.55, 0.3, 0.035);
+		level.sendParticles(ParticleTypes.CRIT, position.x, position.y + 0.8, position.z,
+				10, 0.25, 0.4, 0.25, 0.06);
+	}
+
+	public static void inumakiCommand(ServerPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 direction = player.getLookAngle().normalize();
+		for (int step = 1; step <= 8; step++) {
+			Vec3 point = eye.add(direction.scale(step * 0.45));
+			player.level().sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z,
+					1, 0.02, 0.02, 0.02, 0.01);
+		}
+	}
+
+	public static void inumakiImpact(ServerLevel level, Vec3 position) {
+		level.sendParticles(ParticleTypes.EXPLOSION, position.x, position.y + 0.1, position.z,
+				1, 0, 0, 0, 0);
+		level.sendParticles(ParticleTypes.CLOUD, position.x, position.y + 0.1, position.z,
+				16, 0.6, 0.2, 0.6, 0.04);
+		level.sendParticles(ParticleTypes.CRIT, position.x, position.y + 0.2, position.z,
+				10, 0.45, 0.15, 0.45, 0.08);
 	}
 
 	public static void projectileDeflected(ServerLevel level, Vec3 position) {

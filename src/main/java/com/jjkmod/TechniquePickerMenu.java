@@ -82,6 +82,12 @@ public final class TechniquePickerMenu extends ChestMenu {
 			case "takuma_ino" -> Items.TRIDENT;
 			case "remi" -> Items.SPIDER_EYE;
 			case "utahime_iori" -> Items.AMETHYST_SHARD;
+			case "aoi_todo" -> Items.NOTE_BLOCK;
+			case "satoru_gojo" -> Items.NETHER_STAR;
+			case "toji_fushiguro" -> Items.IRON_AXE;
+			case "hajime_kashimo" -> Items.COPPER_INGOT;
+			case "hiromi_higuruma" -> Items.IRON_BARS;
+			case "toge_inumaki" -> Items.PAPER;
 			default -> technique.abilities().isEmpty() ? Items.ENCHANTED_BOOK : technique.abilities().getFirst().icon();
 		};
 	}

@@ -20,8 +20,8 @@ import java.util.HashMap;
 import java.util.UUID;
 
 public final class MakiZeninTechnique {
-	private static final int EVASION_DURATION_TICKS = 60;
-	private static final int EVASION_COOLDOWN_TICKS = 400;
+	private static final int EVASION_DURATION_TICKS = 10;
+	private static final int EVASION_COOLDOWN_TICKS = 60;
 	private static final int AIR_STEP_COOLDOWN_TICKS = 120;
 	private static final Map<UUID, Long> PERFECT_EVASIONS = new HashMap<>();
 	private static final Map<Mob, PerceptionState> IMPAIRED_PERCEPTION = new WeakHashMap<>();
@@ -33,11 +33,11 @@ public final class MakiZeninTechnique {
 			0,
 			List.of(
 					new Ability(JJK.id("perfect_evasion"), Component.literal("Perfect Evasion"),
-							Component.literal("Automatically dodge all damage for 3 seconds. Costs no CE; 20 second cooldown."),
+							Component.literal("Automatically dodge all damage for 0.5 seconds. Costs no CE; 3 second cooldown."),
 							Items.SHIELD, 0, EVASION_COOLDOWN_TICKS, player -> true, Component.empty(),
 							MakiZeninTechnique::activatePerfectEvasion, TechniqueVfx::makiDodge, null),
 					new Ability(JJK.id("air_step"), Component.literal("Air Step"),
-							Component.literal("Jump again while airborne with a powerful upward burst. Costs no CE; 6 second cooldown."),
+							Component.literal("Jump again while airborne. Costs no CE; 6 second cooldown."),
 							Items.WIND_CHARGE, 0, AIR_STEP_COOLDOWN_TICKS,
 							player -> !player.onGround() && !player.isFallFlying() && !player.isPassenger(),
 							Component.literal("Air Step can only be used while airborne."),
@@ -55,13 +55,14 @@ public final class MakiZeninTechnique {
 	private static void activatePerfectEvasion(ServerPlayer player) {
 		long expiresAt = player.level().getServer().getTickCount() + EVASION_DURATION_TICKS;
 		PERFECT_EVASIONS.put(player.getUUID(), expiresAt);
-		player.sendSystemMessage(Component.literal("Perfect Evasion active for 3 seconds."), true);
+		player.sendSystemMessage(Component.literal("Perfect Evasion active for 0.5 seconds."), true);
 	}
 
 	private static void airStep(ServerPlayer player) {
 		Vec3 velocity = player.getDeltaMovement();
-		player.setDeltaMovement(velocity.x, Math.max(0.65, velocity.y), velocity.z);
+		player.setDeltaMovement(velocity.x, Math.max(0.85, velocity.y), velocity.z);
 		player.fallDistance = 0.0f;
+		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
 		player.sendSystemMessage(Component.literal("Air Step!"), true);
 	}
 

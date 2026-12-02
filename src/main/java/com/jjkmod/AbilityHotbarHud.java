@@ -59,6 +59,18 @@ public final class AbilityHotbarHud {
 		return TechniqueRegistry.RYU_ISHIGORI.id().toString().equals(techniqueId);
 	}
 
+	public static boolean isGojoTechnique() {
+		return TechniqueRegistry.SATORU_GOJO.id().toString().equals(techniqueId);
+	}
+
+	public static boolean isTojiTechnique() {
+		return TechniqueRegistry.TOJI_FUSHIGURO.id().toString().equals(techniqueId);
+	}
+
+	public static boolean isKashimoTechnique() {
+		return TechniqueRegistry.HAJIME_KASHIMO.id().toString().equals(techniqueId);
+	}
+
 	public static void render(GuiGraphicsExtractor graphics) {
 		Technique technique = TechniqueRegistry.find(Identifier.tryParse(techniqueId)).orElse(null);
 		if (technique == null || technique.abilities().isEmpty()) return;

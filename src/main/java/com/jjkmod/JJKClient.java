@@ -10,7 +10,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 public final class JJKClient implements ClientModInitializer {
 	private static final KeyMapping[] USE_ABILITIES = {
@@ -19,6 +26,7 @@ public final class JJKClient implements ClientModInitializer {
 			registerAbilityKey("key.jjk.ability_3", 71)
 	};
 	private static final boolean[] WAS_DOWN = new boolean[USE_ABILITIES.length];
+	private static final Map<UUID, GlowState> PERCEPTION_GLOW = new HashMap<>();
 
 	private static KeyMapping registerAbilityKey(String translationKey, int keyCode) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, InputConstants.Type.KEYBOARD, keyCode, KeyMapping.Category.MISC));
@@ -36,11 +44,13 @@ public final class JJKClient implements ClientModInitializer {
 				context.client().execute(() -> AbilityHotbarHud.setMiracles(payload.count())));
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			clearPerceptionGlow();
 			AbilityHotbarHud.clear();
 			java.util.Arrays.fill(WAS_DOWN, false);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			AbilityHotbarHud.tick();
+			tickEnhancedPerception(client);
 			for (int slot = 0; slot < USE_ABILITIES.length; slot++) {
 				boolean down = USE_ABILITIES[slot].isDown();
 				boolean ryuChargeKey = slot == 0 && AbilityHotbarHud.isRyuTechnique();
@@ -60,6 +70,38 @@ public final class JJKClient implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, JJK.id("ability_hotbar"),
 				(graphics, deltaTracker) -> AbilityHotbarHud.render(graphics));
 	}
+
+	private static void tickEnhancedPerception(Minecraft client) {
+		if (client.player == null || client.level == null || !AbilityHotbarHud.isGojoTechnique()) {
+			clearPerceptionGlow();
+			return;
+		}
+
+		Set<UUID> visible = new HashSet<>();
+		for (Entity entity : client.level.getEntitiesOfClass(Entity.class,
+				client.player.getBoundingBox().inflate(50.0), candidate -> candidate != client.player
+						&& candidate.isAlive() && candidate.distanceToSqr(client.player) <= 2500.0)) {
+			visible.add(entity.getUUID());
+			PERCEPTION_GLOW.computeIfAbsent(entity.getUUID(), ignored -> new GlowState(entity, entity.hasGlowingTag()));
+			entity.setGlowingTag(true);
+		}
+
+		PERCEPTION_GLOW.entrySet().removeIf(entry -> {
+			if (visible.contains(entry.getKey())) return false;
+			GlowState glow = entry.getValue();
+			glow.entity().setGlowingTag(glow.wasGlowing());
+			return true;
+		});
+	}
+
+	private static void clearPerceptionGlow() {
+		for (GlowState glow : PERCEPTION_GLOW.values()) {
+			glow.entity().setGlowingTag(glow.wasGlowing());
+		}
+		PERCEPTION_GLOW.clear();
+	}
+
+	private record GlowState(Entity entity, boolean wasGlowing) { }
 
 	private static void sendAbilityInput(Minecraft client, int slot, int input) {
 		if (client.player != null && client.getConnection() != null
