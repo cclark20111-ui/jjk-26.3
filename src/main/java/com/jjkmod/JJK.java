@@ -132,6 +132,7 @@ public class JJK implements ModInitializer {
 			HajimeKashimoTechnique.clear(handler.player);
 			HiromiHigurumaTechnique.disconnect(handler.player);
 			TogeInumakiTechnique.clear(handler.player);
+			MegumiFushiguroTechnique.clear(handler.player);
 			DragonBoneKatana.clear(handler.player);
 			SIMPLE_DOMAINS.remove(playerId);
 			MASS_TREATMENTS.remove(playerId);
@@ -147,6 +148,7 @@ public class JJK implements ModInitializer {
 		ServerTickEvents.START_LEVEL_TICK.register(JJK::deflectProjectiles);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			HiromiHigurumaTechnique.serverStopping(server);
+			MegumiFushiguroTechnique.serverStopping();
 			for (UUID playerId : List.copyOf(THROWN_SWORDS.keySet())) {
 				ServerPlayer player = server.getPlayerList().getPlayer(playerId);
 				if (player != null) returnThrownSword(player);
@@ -200,6 +202,7 @@ public class JJK implements ModInitializer {
 								JiroAwasakaTechnique.clear(player);
 									IoriHazenokiTechnique.clear(player);
 									RyuIshigoriTechnique.clear(player);
+									MegumiFushiguroTechnique.clear(player);
 									SIMPLE_DOMAINS.remove(player.getUUID());
 									MASS_TREATMENTS.remove(player.getUUID());
 									ACTIVE_MODES.remove(player.getUUID());
@@ -242,6 +245,7 @@ public class JJK implements ModInitializer {
 	private static void tickServer(MinecraftServer server) {
 		long tick = server.getTickCount();
 		TogeInumakiTechnique.tickServer(server, tick);
+		MegumiFushiguroTechnique.tickServer(server, tick);
 		HiromiHigurumaTechnique.tickServer(server, tick);
 		TojiFushiguroTechnique.tickServer(server, tick);
 		UtahimeIoriTechnique.tickServer(server, tick);
@@ -453,6 +457,7 @@ public class JJK implements ModInitializer {
 			return false;
 		}
 		player.setAttached(TECHNIQUE, techniqueId.toString());
+		MegumiFushiguroTechnique.clear(player);
 		RantaZeninTechnique.clear(player);
 		JiroAwasakaTechnique.clear(player);
 		IoriHazenokiTechnique.clear(player);
@@ -494,6 +499,9 @@ public class JJK implements ModInitializer {
 		if (slot == 0 && technique.orElseThrow().id().equals(RyuIshigoriTechnique.TECHNIQUE.id())) {
 			RyuIshigoriTechnique.pressGraniteBlast(player);
 			return true;
+		}
+		if (slot == 1 && technique.orElseThrow().id().equals(MegumiFushiguroTechnique.TECHNIQUE.id())) {
+			return MegumiFushiguroTechnique.summonSelected(player);
 		}
 		if (technique.orElseThrow().id().equals(SatoruGojoTechnique.TECHNIQUE.id())
 				&& slot == 0 && SatoruGojoTechnique.isBlueActive(player)) {
@@ -641,6 +649,7 @@ public class JJK implements ModInitializer {
 		HajimeKashimoTechnique.clear(target);
 		HiromiHigurumaTechnique.clear(target);
 		TogeInumakiTechnique.clear(target);
+		MegumiFushiguroTechnique.clear(target);
 		int maximum = currentTechnique(target).map(Technique::maxCursedEnergy).orElse(0);
 		if (drainEnergy) setCursedEnergy(target, 0, maximum);
 

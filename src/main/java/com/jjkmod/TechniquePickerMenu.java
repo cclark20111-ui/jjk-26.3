@@ -88,6 +88,7 @@ public final class TechniquePickerMenu extends ChestMenu {
 			case "hajime_kashimo" -> Items.COPPER_INGOT;
 			case "hiromi_higuruma" -> Items.IRON_BARS;
 			case "toge_inumaki" -> Items.PAPER;
+			case "megumi_fushiguro" -> Items.ENDER_EYE;
 			default -> technique.abilities().isEmpty() ? Items.ENCHANTED_BOOK : technique.abilities().getFirst().icon();
 		};
 	}
